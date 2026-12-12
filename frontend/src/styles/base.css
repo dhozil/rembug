@@ -1,0 +1,273 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  background-color: var(--surface);
+  background-image: radial-gradient(ellipse at 14% 0%, color-mix(in oklab, var(--indigo) 50%, transparent), transparent 48%);
+  min-width: 320px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.75;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------- background
+   One slow motion: ruled paper being drafted. Two CSS layers, both far below
+   the text. No particles, no dot grids, no decorative gradients.
+   DESIGN.md > "Background motion". */
+
+.bg-draft {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+/* Ledger rules drifting upward, masked so they only ever appear in the top
+   third — paper being drawn toward the reader. */
+.bg-draft .bg-rules {
+  position: absolute;
+  inset: -33% 0 0 0;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 25px,
+    color-mix(in oklab, var(--text) 4%, transparent) 25px 26px
+  );
+  mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 88%);
+  animation: bg-drift 40s linear infinite;
+  will-change: transform;
+}
+
+@keyframes bg-drift {
+  to {
+    transform: translate3d(0, -26px, 0);
+  }
+}
+
+/* A brass wash that gathers behind the cover and drains away, so the paper
+   never sits there flat and dead. Opacity stays under 8%. */
+.bg-draft .bg-wash {
+  position: absolute;
+  inset: -10% -10% auto -10%;
+  height: 150vh;
+  background:
+    radial-gradient(58% 46% at 22% 8%, color-mix(in oklab, var(--brass) 9%, transparent), transparent 70%),
+    radial-gradient(46% 40% at 84% 26%, color-mix(in oklab, var(--indigo) 7%, transparent), transparent 72%);
+  filter: blur(28px);
+  animation: bg-breathe 26s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes bg-breathe {
+  0% {
+    transform: translate3d(-1.5%, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+
+  100% {
+    transform: translate3d(1.5%, 2%, 0) scale(1.06);
+    opacity: 0.8;
+  }
+}
+
+/* Every foreground layer must paint above the draft. */
+#app,
+.site-head,
+.site-foot {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-draft .bg-rules,
+  .bg-draft .bg-wash {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  /* A blurred 150vh wash costs real compositing on a phone; the drifting
+     rules alone carry the effect. */
+  .bg-draft .bg-wash {
+    display: none;
+  }
+}
+
+@media print {
+  .bg-draft {
+    display: none;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.16;
+  margin: 0;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+a {
+  color: var(--text);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent-text);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--accent-surface);
+  color: var(--text);
+}
+
+/* Browsers without :focus-visible still need a visible ring. */
+:focus {
+  outline: 1px dashed var(--accent-text);
+  outline-offset: 3px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.small {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.eyebrow {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--text-muted);
+  border-left: 2px solid var(--border);
+  padding-left: 12px;
+}
+
+.error-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-left: 2px solid var(--vermilion);
+  background: var(--accent-surface);
+  padding: 10px 12px;
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 16px 0;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Scroll reveal ------------------------------------------------------- */
+
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--enter), transform var(--enter);
+
+  /* If the script that reveals sections ever fails (blocked bundle, old
+     engine), the page must not stay blank. */
+  @supports (animation-timeline: view()) {
+    animation: reveal-failsafe 0s 2.4s forwards;
+  }
+}
+
+[data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes reveal-failsafe {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}

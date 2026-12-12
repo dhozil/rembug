@@ -1,0 +1,581 @@
+/* ---------------------------------------------------------------- header */
+
+.site-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-head-inner {
+  width: min(var(--measure), calc(100% - var(--gutter) * 2));
+  margin: 0 auto;
+  min-height: 84px;
+  padding: 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  text-decoration: none;
+  flex: none;
+}
+
+.docket-mark {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent-text);
+  border: 1px solid var(--border-strong);
+  padding: 1px 4px 0;
+  transform: translateY(-2px);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.site-nav-link {
+  font-size: 14px;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  white-space: nowrap;
+  border-bottom: 1px solid transparent;
+  transition: color var(--hover), border-color var(--hover), background-color var(--hover);
+}
+
+.site-nav-link:hover {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+.site-nav-link.router-link-active {
+  color: var(--text);
+  background: var(--surface-hover);
+  border-bottom-color: var(--accent-text);
+}
+
+.site-head-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ------------------------------------------------- docket lookup */
+
+/* A buyer arrives holding a docket number, not a URL. This is the fastest
+   honest path from "someone told me about this" to the deal itself. */
+.head-lookup {
+  position: relative;
+  margin-left: 4px;
+}
+
+.head-lookup-inner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  padding: 0 8px;
+  height: 40px;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  transition: border-color var(--hover), color var(--hover);
+}
+
+.head-lookup-inner:focus-within {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.head-lookup input {
+  border: 0;
+  background: transparent;
+  width: 96px;
+  font-size: 13px;
+  padding: 0;
+}
+
+.head-lookup input:focus {
+  outline: none;
+}
+
+.head-lookup input::placeholder {
+  color: var(--text-muted);
+}
+
+.head-lookup-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  margin: 0;
+  font-size: 12px;
+  color: var(--accent-text);
+  white-space: nowrap;
+  z-index: 20;
+}
+
+.head-lookup--mobile {
+  margin: 0 0 10px;
+}
+
+.head-lookup--mobile .head-lookup-inner {
+  height: 40px;
+}
+
+.head-lookup--mobile input {
+  width: 100%;
+  font-size: 14px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  padding: 3px 9px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.pill .dot,
+.wallet-chip .dot {
+  width: 7px;
+  height: 7px;
+  background: var(--success);
+  flex: none;
+}
+
+.nav-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  padding: 8px 7px;
+  cursor: pointer;
+}
+
+.nav-toggle span {
+  display: block;
+  height: 1px;
+  background: var(--text);
+  margin: 3px 0;
+}
+
+.nav-mobile {
+  border-top: 1px solid var(--border);
+  padding: 12px 0 20px;
+  width: min(var(--measure), calc(100% - var(--gutter) * 2));
+  margin: 0 auto;
+  display: grid;
+  gap: 2px;
+}
+
+.nav-mobile .site-nav-link {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ------------------------------------------------------------- wallet */
+
+.wallet {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wallet-chip {
+  border-color: var(--text);
+}
+
+.wallet-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--accent-text);
+  max-width: 260px;
+}
+
+.wallet-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(340px, calc(100vw - 40px));
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 24px;
+  z-index: 40;
+  animation: page-in var(--enter) both;
+}
+
+.wallet-address {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin: 0 0 10px;
+}
+
+.wallet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------- footer */
+
+.site-foot {
+  border-top: 1px solid var(--border);
+  margin-top: 88px;
+  background: var(--surface-inset);
+}
+
+.site-foot-inner {
+  width: min(var(--measure), calc(100% - var(--gutter) * 2));
+  margin: 0 auto;
+  padding: 56px 0 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 32px 40px;
+}
+
+.foot-brand p {
+  font-size: 13px;
+  color: var(--text-muted);
+  max-width: 40ch;
+  margin-top: 10px;
+}
+
+.foot-nav {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  font-size: 14px;
+}
+
+.foot-nav a {
+  text-decoration: none;
+  color: var(--text);
+}
+
+.foot-nav a:hover {
+  text-decoration: underline;
+}
+
+.site-foot-rule {
+  width: min(var(--measure), calc(100% - var(--gutter) * 2));
+  margin: 0 auto;
+  padding: 20px 0 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+
+/* ------------------------------------------------- app shell layout */
+
+.main-app {
+  width: min(var(--measure), calc(100% - var(--gutter) * 2));
+  margin: 0 auto;
+  padding: 64px 0 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+  grid-template-rows: auto auto;
+  gap: 0 clamp(40px, 5vw, 72px);
+  align-items: start;
+}
+
+/* A shared article column and a separate padded contract reference. */
+.main-app > .board {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 0;
+  min-width: 0;
+}
+
+.main-app > .lead-margin {
+  position: sticky;
+  top: 116px;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  max-height: calc(100vh - 148px);
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+
+/* Landing reads as a printed broadsheet: one wide column, no margin rail. */
+.main-landing {
+  width: min(var(--measure), calc(100% - var(--gutter) * 2));
+  margin: 0 auto;
+  padding: 0;
+}
+
+.main-landing .lead-margin {
+  border-top: 1px solid var(--border);
+  border-left: 0;
+  padding: 18px 0 0;
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 48px;
+  align-items: start;
+}
+
+.main-landing .lead-margin > .eyebrow {
+  grid-column: 1 / -1;
+}
+
+.main-landing .lead-cta {
+  align-self: start;
+}
+
+/* Docket rail (left) */
+
+.chapter-index,
+.hero-folio {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--accent-text);
+}
+
+.landing-rail {
+  position: fixed;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  border-right: 1px solid var(--border);
+  padding-right: 10px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Right margin reading */
+
+.lead-margin {
+  min-width: 0;
+  padding: 48px 0 0 32px;
+  border-left: 1px solid var(--border);
+  align-self: start;
+}
+
+.lead-deal {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.lead-deal-id {
+  font-size: 12px;
+  color: var(--accent-text);
+}
+
+.lead-deal-title {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lead-deal-title:hover {
+  text-decoration: underline;
+}
+
+.lead-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid var(--vermilion);
+  padding: 2px 0;
+  margin: 6px 0 20px;
+}
+
+.lead-ledger {
+  border-top: 1px solid var(--border);
+}
+
+.lead-foot {
+  font-size: 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+  padding-top: 10px;
+}
+
+@media (max-width: 1100px) {
+  .site-nav {
+    display: none;
+  }
+
+  .nav-toggle {
+    display: block;
+  }
+
+  .head-lookup { display: none; }
+  .head-lookup--mobile { display: block; }
+}
+
+@media (max-width: 980px) {
+
+  .site-head-inner {
+    gap: 10px;
+  }
+
+  .wordmark {
+    font-size: 20px;
+    gap: 6px;
+  }
+
+  .site-head-tools .btn {
+    height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .pill {
+    display: none;
+  }
+
+  /* The rail and the margin track collapse into one column here, so every
+     child must be pinned back to `grid-column: 1`. Leaving `.lead-margin` on
+     column 3 spawns two empty implicit tracks that squeeze the article into a
+     ~18px rail on a 390px phone. */
+  .main-app {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding-top: 40px;
+  }
+
+  .main-app > .board {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .main-app > .lead-margin {
+    position: static;
+    grid-column: 1;
+    grid-row: auto;
+    max-height: none;
+    overflow: visible;
+    padding: 24px;
+    margin-top: 0;
+  }
+
+  .lead-margin {
+    grid-column: 1;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+    padding: 24px 0 0;
+  }
+
+  .site-foot-inner {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+/* Phones: the ledger keeps its measure, but the furniture shrinks to thumb
+   scale. 24px gutters eat 12% of a 390px screen, and 36px-tall buttons are
+   below the 44px touch target. */
+@media (max-width: 560px) {
+  .site-head-inner {
+    min-height: 76px;
+    padding: 14px 0;
+    gap: 12px;
+  }
+
+  .site-head-tools {
+    gap: 6px;
+  }
+
+  .site-head-tools .btn {
+    height: 44px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  /* Below 360px the wordmark, the wallet button and the menu button cannot
+     share one row at full size; shrink the mark rather than wrap the label. */
+  .site-head-tools .btn svg {
+    display: none;
+  }
+
+  .wordmark {
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+
+  .wordmark .docket-mark {
+    display: none;
+  }
+
+  .main-app,
+  .main-landing {
+    padding-inline: 0;
+  }
+
+  .main-app > .board {
+    padding-top: 0;
+  }
+
+  .board .actions .btn,
+  .form .btn {
+    min-height: 44px;
+  }
+
+  .main-landing .lead-margin {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .site-head-inner { gap: 8px; }
+  .wordmark { font-size: 17px; }
+  .site-head-tools .btn { padding-inline: 10px; font-size: 12px; }
+}

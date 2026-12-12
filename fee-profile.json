@@ -1,0 +1,88 @@
+{
+  "deploy": {
+    "leaderTimeunitsAllocation": "100",
+    "validatorTimeunitsAllocation": "200",
+    "executionBudgetPerRound": "25000000000000000",
+    "rotations": ["3"],
+    "appealRounds": "0"
+  },
+  "methods": {
+    "create_deal": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "fund_deal": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "mark_shipped": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "confirm_receipt": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "open_claim": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "submit_evidence": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "settle": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "withdraw": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "resolve": {
+      "leaderTimeunitsAllocation": "200",
+      "validatorTimeunitsAllocation": "400",
+      "executionBudgetPerRound": "400000000000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "appeal": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
+    "resolve_appeal": {
+      "leaderTimeunitsAllocation": "200",
+      "validatorTimeunitsAllocation": "400",
+      "executionBudgetPerRound": "400000000000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    }
+  }
+}

@@ -1,0 +1,80 @@
+/* Rembug: one indigo agreement book across every route. See DESIGN.md. */
+:root {
+  color-scheme: dark;
+  --cover: #0e0c27;
+  --cover-deep: #060318;
+  --cover-raise: #1c1c3c;
+  --on-cover: #eceffe;
+
+  /* Physical materials, used by the seal illustration. */
+  --paper: #f2efe6;
+  --paper-deep: #e8dfcb;
+  --rail: #ddd2be;
+  --ink: #131c15;
+  --ink-soft: #4d574f;
+  --rule: #d1c8b6;
+  --indigo: #1a1740;
+  --indigo-inline: #292850;
+  --indigo-deep: #b9bbd8;
+  --indigo-soft: #e2e4ff;
+  --indigo-lift: #424363;
+  --vermilion: #b32f25;
+  --vermilion-inline: #5d0000;
+  --vermilion-deep: #f4a79b;
+  --vermilion-soft: #fbdcd7;
+  --vermilion-lift: #d67669;
+  --moss: #1d4d32;
+  --moss-inline: #07371f;
+  --moss-deep: #abc6b4;
+  --moss-soft: #d1ead9;
+  --moss-lift: #577862;
+  --brass: #9a7b37;
+  --brass-inline: #3c2b00;
+  --brass-deep: #cdbc98;
+  --brass-soft: #e8d5af;
+  --brass-lift: #c5ae7f;
+
+  /* Interface colours. Material colours above never double as UI surfaces. */
+  --surface: var(--cover);
+  --surface-raised: #17152f;
+  --surface-inset: #0a081e;
+  --surface-hover: #211e3d;
+  --text: var(--on-cover);
+  --text-muted: #b7b4cd;
+  --text-inverse: var(--cover);
+  --border: #34304f;
+  --border-strong: #726b8e;
+  --record: #c9c5e8;
+  --accent: var(--vermilion);
+  --accent-hover: #93271f;
+  --accent-text: var(--vermilion-deep);
+  --accent-surface: #301b2c;
+  --success: var(--moss-deep);
+  --success-surface: #172b2c;
+  --metadata: var(--brass-lift);
+  --divider: var(--border);
+  --text-soft: var(--text-muted);
+  --record-line: var(--record);
+  --accent-line: var(--accent-text);
+  --settled: var(--success);
+  --surface-recessed: var(--surface-raised);
+
+  --font-display: "Manrope", "Segoe UI", sans-serif;
+  --font-body: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --measure: 1240px;
+  --gutter: clamp(22px, 5vw, 72px);
+  --radius: 6px;
+  --hover: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --enter: 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  --exit: 160ms cubic-bezier(0.4, 0, 1, 1);
+  --stamp-motion: 460ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  --scroll: 0;
+  --lift: 0px;
+}
+
+.on-cover {
+  --surface: var(--cover);
+  --surface-recessed: var(--surface-raised);
+}
+
