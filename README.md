@@ -70,7 +70,7 @@ Deciding whether goods match a written description calls for language understand
 
 ### Requirements
 
-- Node.js 20 or newer
+- Node.js 20.19+ or 22.12+
 - Python 3.12 for contract tests
 - GenLayer CLI and `genvm-lint` for contract development
 - A Studionet test wallet only for deployment or live demo transactions
