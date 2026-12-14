@@ -13,6 +13,7 @@ import {
 import { notify, notifyError } from "../../services/toast";
 import StatusTrack from "../../components/StatusTrack.vue";
 import VerdictStamp from "../../components/VerdictStamp.vue";
+import { preparePhoto, photoPreview, photoBytes } from "../../services/photo";
 import EvidenceList from "../../components/EvidenceList.vue";
 
 const route = useRoute();
@@ -29,6 +30,37 @@ const claimReason = ref("");
 const claimUrl = ref("");
 const evidenceUrl = ref("");
 const evidenceNote = ref("");
+const photo = ref(null);
+const preparing = ref(false);
+const photoError = ref("");
+let selection = 0;
+
+function resetEvidence() {
+  selection++;
+  photo.value = null;
+  preparing.value = false;
+  photoError.value = "";
+  evidenceUrl.value = "";
+  evidenceNote.value = "";
+}
+
+async function selectPhoto(event) {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  const token = ++selection;
+  preparing.value = true;
+  photoError.value = "";
+  try {
+    const bytes = await preparePhoto(file, deal.value.max_photo_bytes);
+    if (selection === token) photo.value = bytes;
+  } catch {
+    if (selection === token) photoError.value = "Could not prepare this image. Try a different JPEG, PNG or WebP.";
+  } finally {
+    if (selection === token) preparing.value = false;
+  }
+}
+watch(() => wallet.address, resetEvidence);
 // Committing and deciding are separate: the sheet captures, the confirm freezes.
 const claimStage = ref("write");
 const appealConfirm = ref(false);
@@ -127,7 +159,9 @@ async function load() {
     const id = route.params.id;
     const [d, e] = await Promise.all([read("get_deal", [id]), read("get_evidence", [id])]);
     deal.value = d;
-    evidence.value = Array.isArray(e) ? e : [];
+    evidence.value = (Array.isArray(e) ? e : []).map(item =>
+      item.image ? { ...item, image: photoBytes(item.image) } : item
+    );
     if (wallet.address) credit.value = await read("get_credit", [wallet.address]);
   } catch (error) {
     failed.value = readableError(error);
@@ -140,6 +174,7 @@ async function act(label, fn, done = "The contract is up to date.") {
   busy.value = label;
   try {
     await fn();
+    if (label === "evidence") resetEvidence();
     notify("Recorded", done, "success");
     await load();
   } catch (error) {
@@ -172,6 +207,9 @@ const claim = () =>
     if (claimReason.value.trim().length < 15) {
       throw new Error("Describe the problem in at least 15 characters.");
     }
+    if (claimUrl.value.trim() && !/^https?:\/\//i.test(claimUrl.value.trim())) {
+      throw new Error("Use a public HTTP or HTTPS evidence link.");
+    }
     return write("open_claim", [deal.value.id, claimReason.value.trim(), claimUrl.value.trim()]);
   }, "Dispute opened. The seller has one hour to answer.").then(() => {
     claimStage.value = "write";
@@ -179,14 +217,12 @@ const claim = () =>
 
 const addEvidence = () =>
   act("evidence", () => {
+    if (photo.value) return write("submit_photo", [deal.value.id, photo.value, evidenceNote.value.trim()]);
     if (!/^https?:\/\//i.test(evidenceUrl.value.trim())) {
       throw new Error("Evidence must be a public link that starts with http(s)://");
     }
     return write("submit_evidence", [deal.value.id, evidenceUrl.value.trim(), evidenceNote.value.trim()]);
-  }, "Evidence added to the file.").then(() => {
-    evidenceUrl.value = "";
-    evidenceNote.value = "";
-  });
+  }, "Evidence added to the file.");
 
 const resolve = () => act("resolve", () => write("resolve", [deal.value.id]), "Verdict filed. The appeal window is open.");
 
@@ -390,15 +426,30 @@ watch(
         </div>
         <EvidenceList :items="evidence" :me="wallet.address || ''" />
 
-        <template v-if="deal.status === 'claimed' || deal.status === 'appealed'">
+        <p v-if="deal.assessment_images" class="small mt-24">Images in the assessment · {{ deal.assessment_images }}</p>
+        <template v-if="deal.status === 'claimed'">
           <div v-if="role !== 'observer'" class="sheet mt-24">
             <span class="eyebrow">
               Add evidence · {{ evidenceSlots.left }} of your 3 slots left
             </span>
-            <label class="field">
-              <span>Public link</span>
-              <input v-model="evidenceUrl" placeholder="https://…/parcel-photo.jpg" />
-              <span class="hint">It must open without a login. The assessor visits it directly.</span>
+            <div v-if="deal.max_photo_bytes && !evidenceUrl.trim()" class="field">
+              <label v-if="!photo">
+                <span>Photo from your device</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="preparing || !!busy || !evidenceSlots.left" @change="selectPhoto" />
+              </label>
+              <span v-if="preparing" role="status">Preparing preview…</span>
+              <span v-if="photoError" role="alert">{{ photoError }}</span>
+              <template v-if="photo">
+                <img :src="photoPreview(photo)" alt="Photo that will be published" style="max-width: 100%; max-height: 280px; object-fit: contain" />
+                <span class="small">JPEG · {{ (photo.length / 1024).toFixed(1) }} KiB</span>
+                <button type="button" class="btn btn-quiet" :disabled="!!busy" @click="photo = null">Remove photo</button>
+              </template>
+              <span class="hint">Photos are compressed locally and published permanently on-chain. Check the preview for private details. Only your first uploaded photo enters the assessment.</span>
+            </div>
+            <label v-if="!photo && !preparing" class="field">
+              <span>{{ deal.max_photo_bytes ? "Or use a public link" : "Public link" }}</span>
+              <input v-model="evidenceUrl" maxlength="300" placeholder="https://…/parcel-photo.jpg" />
+              <span class="hint">For photos, use a direct PNG or JPEG link under 2 MB that opens without signing in.</span>
             </label>
             <label class="field">
               <span>Short note</span>
@@ -406,7 +457,7 @@ watch(
             </label>
             <button
               class="btn btn-primary"
-              :disabled="busy === 'evidence' || evidenceSlots.left === 0 || evidenceSlots.dealLeft === 0"
+              :disabled="!!busy || preparing || (!photo && !evidenceUrl.trim()) || evidenceSlots.left === 0 || evidenceSlots.dealLeft === 0"
               @click="addEvidence"
             >
               {{ busy === "evidence" ? "Sending…" : "Add to the file" }}
@@ -529,7 +580,8 @@ watch(
           </label>
           <label class="field">
             <span>First evidence link (optional)</span>
-            <input v-model="claimUrl" placeholder="https://drive.google.com/…" />
+            <input v-model="claimUrl" maxlength="300" placeholder="https://…/parcel-photo.jpg" />
+            <span v-if="deal.max_photo_bytes" class="hint">To upload a photo from your device, open the claim first, then add it under Evidence.</span>
           </label>
           <button
             class="btn btn-stamp"

@@ -26,6 +26,7 @@ Rembug gives informal trades — from social shops to community markets — a sh
 | **Network** | GenLayer Studionet · Chain ID 61999 |
 | **Frontend** | Vue 3 · Vite · Vue Router · genlayer-js |
 | **Default contract** | [0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716) |
+| **Photo contract** | [0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://genlayer-explorer.vercel.app/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) · [View photos on D1](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) |
 | **Hosting** | Static frontend · Vercel-ready |
 
 ## How it works
@@ -57,13 +58,23 @@ flowchart TD
 - The seller has one hour to respond before anyone can trigger the verdict.
 - The verdict identifies the liable party (`seller`, `buyer`, or `shared`) and sets a refund between 0% and 100% in 5% increments.
 - An appeal requires a 5% bond and must be opened within three days. If the verdict changes, the bond is returned; otherwise, it goes to the other party.
-- Each deal accepts up to six evidence links, with at most three per party.
+- Each deal accepts up to six evidence entries, with at most three per party.
 - The default fee is 1% of the seller's payout, capped at 5%. Refunds are not charged a fee.
 - Payouts use pull-based credits, so a failed wallet transfer does not block settlement.
 
 The seller creates each docket. The buyer is set only when that wallet funds it. Deal creation uses a unique seller-scoped client reference to recover that transaction's own docket ID; the app never assumes the newest global deal belongs to its transaction.
 
 Reputation is attached to wallet addresses and calculated as `500 + 8 × completed + 5 × claims won − 25 × claims lost − 10 × appeals lost`, clamped to 0–1000.
+
+### Photo evidence
+
+Choose **Open photo deals** before creating a trade. Both books use a 14-day claim window. Each has its own deal IDs, balances and history. Unversioned links open the original contract by default. Share the complete link including `?book=photos`.
+
+1. Once a claim opens, select a JPEG, PNG or WebP under **Evidence**. Check the compressed JPEG preview before signing. Photos are public and permanent.
+2. The wallet sends up to 24 KiB of JPEG bytes to `submit_photo`. The contract also accepts PNG bytes. Links and uploads share three entries per party.
+3. The assessor gets one image per party, buyer first. The first uploaded photo takes priority. Otherwise the contract tries direct public PNG or JPEG links under 2 MB in order. All notes stay in the prompt. The verdict records attachment labels or a text-only review in `assessment_images`.
+
+See [GenLayer image processing](https://docs.genlayer.com/developers/intelligent-contracts/features/image-processing) and [on-chain verification](information_needed.md#direct-photo-proof).
 
 ### Why GenLayer
 
@@ -138,7 +149,7 @@ node scripts/e2e-happy-path.mjs
 
 The end-to-end test creates or resumes **“Handwoven Indigo Tote Bag — Finalization Test”** and waits for finalized receipts. Never commit wallet files or use a funded production wallet with these scripts.
 
-For steward-focused live verification, use `node scripts/e2e-steward-proof.mjs` from `frontend`. It uses the separate five-minute deployment, two test wallets from the GenLayer CLI keychain, public synthetic image fixtures, and a resumable checkpoint outside the repository. It intentionally waits for the real one-hour seller response window before calling `resolve`; it does not alter blockchain time.
+For steward-focused live verification, use `node scripts/e2e-steward-proof.mjs` from `frontend`. It uses the separate five-minute deployment, two test wallets from the GenLayer CLI keychain, public synthetic image fixtures, and a resumable checkpoint outside the repository. Run `node scripts/e2e-steward-proof.mjs --photos` for the separate 14-day photo contract. Each mode uses its own checkpoint. At `WAIT_REQUIRED`, rerun the same command after the UTC deadline to call `resolve`. A fresh run creates and funds a new Studionet deal.
 
 ## Tests
 
@@ -179,6 +190,8 @@ No environment variable is needed for the default contract. To use another deplo
 ## Recorded Studionet demo
 
 The steward-corrected main contract is deployed at [0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716). Deal **D1**, “Handwoven Indigo Tote Bag — Finalization Test,” finalized on Studionet for 0.01 GEN: seller credit 0.0099 GEN, fee 0.0001 GEN. Deal **D2**, “Silent Buyer Guard — Finalization Test,” also finalized; its early-release simulation was rejected while the 14-day claim window was open.
+
+On the five-minute contract, [D2 resolution](https://genlayer-explorer.vercel.app/tx/0x88b9273cced53970ff717ba0b3afaaa8840053ab463c1266d6aff54a1f76d591) finalized with shared liability and a 50% refund verdict. Settlement requires a separate transaction.
 
 On December 14, 2026, the separate [five-minute deployment](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) completed **“Silent Buyer Escrow Release - Five Minute On-chain Test”** with no buyer confirmation. An actual early release transaction failed as expected; the [release after expiry](https://genlayer-explorer.vercel.app/tx/0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65) finalized successfully, recording 0.00099 GEN seller credit and 0.00001 GEN fee from 0.001 GEN escrow. Deployment, exact timings, source hash, transaction links, and remaining verification limits are recorded in [information_needed.md](information_needed.md).
 

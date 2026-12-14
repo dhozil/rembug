@@ -21,6 +21,9 @@ export function fmtGen(wei, digits = 2) {
   const base = 10n ** BigInt(GEN_DECIMALS);
   const whole = value / base;
   const rest = value % base;
+  if (value > 0n && whole === 0n && value < base / 10n ** BigInt(digits)) {
+    return '0.' + rest.toString().padStart(GEN_DECIMALS, '0').replace(/0+$/, '') + ' GEN';
+  }
   const fraction = Number((rest * 10000n) / base) / 10000;
   const number = Number(whole) + fraction;
   return `${number.toLocaleString("en-US", {

@@ -141,7 +141,7 @@ async function submit() {
 
 async function share(value) {
   try {
-    const url = `${window.location.origin}${window.location.pathname}#/kesepakatan/${value}`;
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}#/kesepakatan/${value}`;
     await navigator.clipboard.writeText(url);
     notify("Link copied", "Paste it into the same chat where you agreed the deal.", "success");
   } catch {

@@ -6,7 +6,7 @@ import WalletButton from "./components/WalletButton.vue";
 import ContractMargin from "./components/ContractMargin.vue";
 import SiteFooter from "./components/SiteFooter.vue";
 import ToastHost from "./components/ToastHost.vue";
-import { read, restoreSession } from "./services/genlayer";
+import { photoBook, read, restoreSession } from "./services/genlayer";
 
 const route = useRoute();
 
@@ -30,7 +30,7 @@ function openDocket() {
   }
   lookupError.value = "";
   mobileOpen.value = false;
-  window.location.hash = `#/kesepakatan/D-${match[1].padStart(3, "0")}`;
+  window.location.hash = `#/kesepakatan/D${match[1]}`;
 }
 
 async function loadLatest() {
@@ -139,6 +139,12 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
     </div>
   </div>
 
+  <nav v-if="!isLanding" class="book-switch small" aria-label="Contract version">
+    <span>{{ photoBook ? "Photo evidence book" : "Original deal book" }}</span>
+    <a :href="photoBook ? '?book=original#/kesepakatan' : '?book=photos#/kesepakatan'">
+      {{ photoBook ? "Open original deals" : "Open photo deals" }} &rarr;
+    </a>
+  </nav>
   <main id="konten" :class="isLanding ? 'main-landing' : 'main-app'">
     <RouterView v-slot="{ Component }">
       <Transition name="page" mode="out-in">
@@ -156,6 +162,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 </template>
 
 <style>
+.book-switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; padding: 12px; }
+.book-switch a { color: var(--accent); text-decoration: underline; }
 .skip-link {
   position: absolute;
   left: -999px;

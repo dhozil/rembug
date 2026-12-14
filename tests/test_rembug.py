@@ -5,30 +5,18 @@ escrow accounting, appeal handling, and validator disagreement. They do not
 exercise real consensus or real web/LLM calls — see tests/integration for that.
 """
 
-import ast
+import base64
 import json
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
 PRICE = 1_000_000
 
 
-def _assessment_image_selector():
-    contract_path = Path(__file__).resolve().parents[1] / "contracts" / "rembug.py"
-    module = ast.parse(contract_path.read_text(encoding="utf-8"))
-    selector = next(
-        node for node in module.body
-        if isinstance(node, ast.FunctionDef) and node.name == "_select_assessment_images"
-    )
-    isolated = ast.Module(
-        body=[ast.Assign(targets=[ast.Name(id="MAX_EVIDENCE", ctx=ast.Store())], value=ast.Constant(6)), selector],
-        type_ignores=[],
-    )
-    namespace = {}
-    exec(compile(ast.fix_missing_locations(isolated), str(contract_path), "exec"), namespace)
-    return namespace["_select_assessment_images"]
+# Two different one-pixel PNGs make the attachment order observable.
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+OTHER_PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")
 
 DESCRIPTION = (
     "White sneakers, size 42, new condition, original box included, "
@@ -427,18 +415,97 @@ def test_evidence_limits(direct_vm, rembug, direct_alice, direct_bob):
     rembug.submit_evidence(deal_id, "https://evidence.example/s.jpg", "seller proof")
 
 
-def test_assessment_image_budget_keeps_one_image_for_each_party():
-    evidence = [
-        {"role": "buyer", "url": "https://evidence.example/buyer-1.jpg?download=1"},
-        {"role": "buyer", "url": "https://evidence.example/buyer-2.png"},
-        {"role": "buyer", "url": "https://evidence.example/buyer-3.webp"},
-        {"role": "seller", "url": "https://evidence.example/seller.jpg#proof"},
-    ]
+@pytest.fixture
+def claimed(direct_vm, rembug, direct_alice, direct_bob):
+    deal_id = _create(direct_vm, rembug, direct_alice)
+    _fund(direct_vm, rembug, deal_id, direct_bob)
+    _ship(direct_vm, rembug, deal_id, direct_alice)
+    direct_vm.sender = direct_bob
+    rembug.open_claim(deal_id, "The parcel arrived damaged.", "")
+    return deal_id
 
-    assert _assessment_image_selector()(evidence) == [
-        "https://evidence.example/buyer-1.jpg?download=1",
-        "https://evidence.example/seller.jpg#proof",
-    ]
+
+def _assess(direct_vm, rembug, deal_id):
+    requests = []
+
+    def capture(request):
+        requests.append(request)
+        return {"ok": _verdict()}
+
+    direct_vm._live_llm_handler = capture
+    direct_vm.warp("2030-01-02T10:00:00+00:00")
+    direct_vm.mock_web(r"listing\.example", {"status": 200, "body": "White sneakers 42"})
+    rembug.resolve(deal_id)
+    assert direct_vm.run_validator()
+    assert len(requests) == 2
+    assert requests[0] == requests[1]
+    return requests[0]
+
+
+def test_uploaded_photos_share_budget_with_links(direct_vm, rembug, claimed, direct_alice):
+    rembug.submit_evidence(claimed, "https://evidence.example/buyer.jpg", "First note")
+    direct_vm.mock_web("buyer.jpg", {"body": OTHER_PNG})
+    rembug.submit_photo(claimed, PNG, "Actual product")
+    rembug.submit_photo(claimed, OTHER_PNG, "Packaging")
+    with direct_vm.expect_revert("enough evidence"):
+        rembug.submit_photo(claimed, PNG, "Fourth")
+    direct_vm.sender = direct_alice
+    rembug.submit_photo(claimed, OTHER_PNG, "Before dispatch")
+    assert rembug.get_evidence(claimed)[1]["image"] == PNG
+    request = _assess(direct_vm, rembug, claimed)
+    assert request["images"] == [PNG, OTHER_PNG]
+    labels = "Image 1 = buyer evidence 2, Image 2 = seller evidence 4"
+    assert labels in request["prompt"]
+    assert "First note" in request["prompt"] and "Packaging" in request["prompt"]
+    deal = rembug.get_deal(claimed)
+    assert deal["assessment_images"] == labels
+    for field in ("ship_by", "shipped_at", "resolved_at"):
+        assert str(deal[field]) in request["prompt"]
+
+
+def test_link_selection_checks_response_and_role(direct_vm, rembug, claimed, direct_alice):
+    rembug.submit_evidence(claimed, "https://example.org/photo.jpg", "Photo page")
+    direct_vm.mock_web("photo.jpg", {"body": "<html>Sign in</html>"})
+    direct_vm.sender = direct_alice
+    rembug.submit_evidence(claimed, "https://example.org/missing", "Unavailable")
+    direct_vm.mock_web("missing", {"status": 404, "body": PNG})
+    rembug.submit_evidence(claimed, "https://example.org/download?id=1", "Dispatch")
+    direct_vm.mock_web("download", {"body": OTHER_PNG})
+    request = _assess(direct_vm, rembug, claimed)
+    assert request["images"] == [OTHER_PNG]
+    assert "Image 1 = seller evidence 3" in request["prompt"]
+
+
+def test_review_records_text_fallback_and_rejects_different_inputs(direct_vm, rembug, claimed):
+    rembug.submit_photo(claimed, PNG, "Parcel photo")
+    direct_vm.warp("2030-01-02T10:00:00+00:00")
+    direct_vm.mock_web(r"listing[.]example", {"body": "White sneakers 42"})
+    requests = []
+
+    def text_only(request):
+        requests.append(request)
+        if request["images"]:
+            return {"error": "vision unavailable"}
+        return {"ok": _verdict()}
+
+    direct_vm._live_llm_handler = text_only
+    rembug.resolve(claimed)
+    assert [r["images"] for r in requests] == [[PNG], []]
+    assert "No images attached" in requests[1]["prompt"]
+    assert rembug.get_deal(claimed)["assessment_images"] == "text only (vision unavailable)"
+    # A matching remedy reached with different attachments must still disagree.
+    direct_vm._live_llm_handler = lambda request: {"ok": _verdict()}
+    assert direct_vm.run_validator() is False
+
+
+def test_invalid_photo_rejected(direct_vm, rembug, claimed, direct_owner):
+    for data in (b"not an image", PNG[:-1], PNG[:32] + bytes(24576) + PNG[32:]):
+        with direct_vm.expect_revert("PNG or JPEG"):
+            rembug.submit_photo(claimed, data, "invalid")
+    assert not rembug.get_evidence(claimed)
+    direct_vm.sender = direct_owner
+    with direct_vm.expect_revert("not a party"):
+        rembug.submit_photo(claimed, PNG, "unauthorized")
 
 
 def test_validator_disagreement_is_detected(direct_vm, rembug, direct_alice, direct_bob):

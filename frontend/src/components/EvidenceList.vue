@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from "vue";
+import { photoPreview } from "../services/photo";
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -46,7 +47,11 @@ function stamp(item) {
       </div>
       <p style="margin: 6px 0 4px">{{ item.note || "(no note)" }}</p>
 
-      <template v-if="isImage(item.url)">
+      <div v-if="item.image?.length" class="framed">
+        <img :src="photoPreview(item.image, item.format)" :alt="party(item) + ' evidence ' + (index + 1)" loading="lazy" />
+        <span class="small">On-chain photo · {{ (item.image.length / 1024).toFixed(1) }} KiB</span>
+      </div>
+      <template v-else-if="isImage(item.url)">
         <a :href="item.url" target="_blank" rel="noreferrer" class="evidence-link">
           {{ item.url }}
         </a>
@@ -60,6 +65,6 @@ function stamp(item) {
     </article>
   </div>
   <p v-else class="small">
-    Nothing filed yet. In a dispute, both sides add public links and the assessor opens them.
+    Nothing filed yet. Both parties can add public evidence during a dispute.
   </p>
 </template>

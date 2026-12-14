@@ -3,8 +3,14 @@ import { createClient, isSuccessful } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
 import { notify } from "./toast";
 
-export const CONTRACT_ADDRESS =
-  import.meta.env.VITE_REMBUG_ADDRESS || "0x59F76546569a9E8F8e9390222837c329c3210716";
+// Keep unversioned links on their original contract. Never take arbitrary addresses from a URL.
+const PHOTO_ADDRESS = "0x1cdE453e240f2b2855935968B55D8D7ad785FdC7";
+const ORIGINAL_ADDRESS = "0x59F76546569a9E8F8e9390222837c329c3210716";
+const book = new URLSearchParams(window.location.search).get("book");
+export const CONTRACT_ADDRESS = book === "photos" ? PHOTO_ADDRESS
+  : book === "original" ? ORIGINAL_ADDRESS
+  : import.meta.env.VITE_REMBUG_ADDRESS || ORIGINAL_ADDRESS;
+export const photoBook = CONTRACT_ADDRESS.toLowerCase() === PHOTO_ADDRESS.toLowerCase();
 
 export const EXPLORER = "https://genlayer-explorer.vercel.app";
 export const CHAIN = studionet;

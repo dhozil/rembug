@@ -24,6 +24,8 @@ Original request:
 
 The corrected contract, application, tests, and this verification record are published together in the repository at these source locations. The separate five-minute deployment's source was also compared directly with the local contract, as recorded below.
 
+- [Photo conversion](frontend/src/services/photo.js) and [resumable verification](frontend/scripts/e2e-steward-proof.mjs)
+- [Five-minute contract source](https://github.com/dhozil/rembug/blob/237b0351f2b914399b22149e612640db7a9d23c3/contracts/rembug.py)
 - [Corrected GenLayer contract](https://github.com/dhozil/rembug/blob/main/contracts/rembug.py)
 - [Seller-only create form and reference-based ID recovery](https://github.com/dhozil/rembug/blob/main/frontend/src/views/app/NewDealView.vue)
 - [Seller's guarded release action](https://github.com/dhozil/rembug/blob/main/frontend/src/views/app/DealDetailView.vue)
@@ -130,8 +132,8 @@ Select Studionet (chain ID `61999`) and the test contract above. Read `get_stats
 
 ## Validation and remaining on-chain proof
 
-- `genvm-lint check contracts/rembug.py` passed: three lint checks and SDK validation passed, with 20 contract methods (7 view, 13 write). The Windows console rerun used `PYTHONIOENCODING=utf-8`.
-- The full direct-mode suite passed: **20 passed, 1 warning in 1.03s**. This includes the five-minute deadline boundary, buyer claim at the deadline, disputed-release rejection, funding-relative shipping, settlement accounting, and balanced image selection.
+- `genvm-lint check contracts/rembug.py` passed: three lint checks and SDK validation passed, with 21 contract methods (7 view, 14 write) on the photo revision. The Windows console rerun used `PYTHONIOENCODING=utf-8`.
+- The full direct-mode suite passed: **23 passed, 1 warning**. This includes the five-minute deadline boundary, buyer claim at the deadline, disputed-release rejection, funding-relative shipping, settlement accounting, and balanced image selection.
 - The suite ran in an isolated Python 3.12 environment with repository-pinned `genlayer-test 0.27.3` and `genlayer-py 0.9.0`. Its old SDK download URL returned 404, so an in-process resolver reused the existing `genvm-universal-v0.2.16.tar.xz` cache matching the contract header. Repository requirements and global packages were unchanged. The single warning was pytest's assertion-rewrite warning from pre-importing the runner. The earlier global-runner incompatibility therefore no longer prevents local validation.
 - The main-deployment wallet flow passed twice. The separate five-minute run additionally proves an actual early-release rejection and a successful expired-window release with exact payout credits.
 - `npm run build`, `node --check` for both wallet-flow scripts, and `git diff --check` passed. Vite reports its existing large-chunk advisory for the Three.js and GenLayer bundles.
@@ -139,16 +141,16 @@ Select Studionet (chain ID `61999`) and the test contract above. Read `get_stats
 | Steward case | Evidence now available | Remaining proof |
 | --- | --- | --- |
 | Silent buyer cannot lock shipped, undisputed escrow | Actual early rejection and successful release after 300 real seconds; exact credits; deployed-source match | The main application's full 14-day wait has not been exercised |
-| Correct seller / unsupported buyer-created flow removed | Seller-only app flow and sender-as-seller source; distinct live seller and funder | No separate live adversarial transaction for every authorization guard |
-| Recover the newly created deal's own ID | Seller-scoped reference lookup verified in the main and five-minute deployments | Concurrent independent creates were not stress-tested live |
-| Funding-relative deadline and all assessment times | Exact live funding-relative arithmetic; source passes `ship_by`, `shipped_at`, `assessment_at` into initial and appeal adjudication | Real disputed assessment with these timings has not been executed in this run |
-| Both parties retain image capacity | One-slot-per-party selector in deployed source; direct regression test passes | No real validator adjudication with both parties' images in this run |
+| Correct seller / unsupported buyer-created flow removed | Seller-only app flow and sender-as-seller source; distinct live seller and funder | D2 rejected seller self-funding and buyer shipping. Other roles were not exhaustively tested |
+| Recover the newly created deal's own ID | Seller-scoped reference lookup verified in the main and five-minute deployments | D3 and D4 demonstrate interleaved creates and seller isolation. No load test |
+| Funding-relative deadline and all assessment times | Exact live funding-relative arithmetic; source passes `ship_by`, `shipped_at`, `assessment_at` into initial and appeal adjudication | D2 was resolved after the deadline. Raw prompts are not exposed by this RPC |
+| Both parties retain image capacity | One-slot-per-party selector in deployed source; direct regression test passes | D2 was resolved with both sets of links on file. The older receipt omits attachment labels |
 
 Final frontend review additionally corrected the mounted page's clock so release eligibility updates as the deadline passes. Create recovery captures the creating seller and submitted transaction hash, waits for that same transaction after a polling error, and retries its reference lookup. Finalized receipts are checked with SDK `isSuccessful`; failed or missing execution results are rejected. Recovery is held in component memory and does not persist across a page reload.
 
-### Live dispute proof prepared — D2
+### Live dispute proof — D2
 
-The same five-minute test deployment now contains a second, still-claimed deal for the remaining guard and evidence cases. It uses synthetic public image fixtures and is explicitly not a real purchase. Preparation was finalized on December 14, 2026 before the response deadline.
+The same five-minute test deployment now contains a second, resolved deal for the remaining guard and evidence cases. It uses synthetic public image fixtures and is explicitly not a real purchase. Preparation was finalized on December 14, 2026 before the response deadline.
 
 | Field | Value |
 | --- | --- |
@@ -185,6 +187,26 @@ Public fixture checks at `2026-12-14T03:52:22Z` returned HTTP 200:
 
 An intervening seller create became `D3`; a different wallet reused the same client reference and became `D4`. The seller-scoped lookup still returned `D2`, the other wallet's lookup returned `D4`, and `get_recent(1)` returned `D4`. Reusing the original seller/reference was rejected by [0x0571a5c1c4afa75b7f1c08eaccbe4d4eeb104bb96fb6208d08dc47783421583d](https://genlayer-explorer.vercel.app/tx/0x0571a5c1c4afa75b7f1c08eaccbe4d4eeb104bb96fb6208d08dc47783421583d) with `client reference already used`.
 
-The real adjudication is intentionally separate: it must be submitted after the one-hour seller-response deadline. `frontend/scripts/e2e-steward-proof.mjs` resumes the checkpoint without duplicating these transactions. The hosted RPC does not implement `gen_dbg_traceTransaction`, and ordinary receipts do not expose image-fetch internals. A successful adjudication will prove the live mixed-evidence path, consensus result, and timestamp inputs; it cannot independently prove that both image downloads reached the vision model when the contract can fall back to text.
+[Resolve D2](https://genlayer-explorer.vercel.app/tx/0x88b9273cced53970ff717ba0b3afaaa8840053ab463c1266d6aff54a1f76d591) finalized successfully. The last round recorded three AGREE, one DISAGREE and one IDLE. The contract recorded shipment at `1797220215` and assessed the dispute at `1797223894` (04:51:34 UTC), 32 seconds after the response deadline. The result was `resolved` with shared liability, a 5,000 bps refund and reasons `insufficient_evidence,not_as_described`. The appeal deadline was set to `1797483094` (December 17, 2026 at 04:51:34 UTC). Settlement requires a separate call.
 
-All five requested code fixes are implemented. The five-minute run closes the positive silent-buyer release proof gap. It does not establish live coverage of every dispute, image, appeal, or authorization scenario. GitHub publication provides the corrected application source; the live Vercel application still requires a successful deployment of that revision.
+The older contract did not record which remote downloads reached the model. The hosted RPC does not expose `gen_dbg_traceTransaction`.
+
+### Direct photo proof
+
+[Photo contract 0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://genlayer-explorer.vercel.app/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) uses `100 1209600` (1% fee and 14 days). Its deployed code matches `contracts/rembug.py`, SHA-256 `424d11948dd4a4b5c71a89737c9fa2cf72a297d20a38c6890c0ef23978d3a83c`. [Open the photo docket](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) to inspect the synthetic trade **Direct Photo Evidence - Printed Card Dispute**.
+
+| Method | Finalized transaction | Execution |
+| --- | --- | --- |
+| Deploy | [0x3704c09d543eb1821587cf0de823450049c0ea0d7cfa0730dfbe99d97b710e93](https://genlayer-explorer.vercel.app/tx/0x3704c09d543eb1821587cf0de823450049c0ea0d7cfa0730dfbe99d97b710e93) | Success |
+| create | [0x4fc3e3e5bb5082785f600e93a177de7ec6dec9cdba107803c63cc24e4910ec70](https://genlayer-explorer.vercel.app/tx/0x4fc3e3e5bb5082785f600e93a177de7ec6dec9cdba107803c63cc24e4910ec70) | Success |
+| self_funding_rejected | [0xbdad513e15d56167b51a4fc2f4edce7e6069bb5c54c6c549592e51d12c2d618e](https://genlayer-explorer.vercel.app/tx/0xbdad513e15d56167b51a4fc2f4edce7e6069bb5c54c6c549592e51d12c2d618e) | [EXPECTED] seller cannot fund own deal |
+| fund | [0x3fac58ae5ed5ed9768435d1a7b47c8c7858fb2ee53c4ce56da6af19fadfaeeaf](https://genlayer-explorer.vercel.app/tx/0x3fac58ae5ed5ed9768435d1a7b47c8c7858fb2ee53c4ce56da6af19fadfaeeaf) | Success |
+| buyer_shipping_rejected | [0xc3a5d71503f69f5ca78c3c5948476ebca743dd2997088000b53cb978bf113a88](https://genlayer-explorer.vercel.app/tx/0xc3a5d71503f69f5ca78c3c5948476ebca743dd2997088000b53cb978bf113a88) | [EXPECTED] only seller can mark shipped |
+| ship | [0x6b0f148d71132f7019d056885067c4b34ea8ebc8ac8c135ddd976722289479f7](https://genlayer-explorer.vercel.app/tx/0x6b0f148d71132f7019d056885067c4b34ea8ebc8ac8c135ddd976722289479f7) | Success |
+| claim | [0x397e0e4709f5a0d42343410ee1d09f95fc58bd27d1a34480e4038a35fad3238a](https://genlayer-explorer.vercel.app/tx/0x397e0e4709f5a0d42343410ee1d09f95fc58bd27d1a34480e4038a35fad3238a) | Success |
+| buyer_photo | [0x2c6bec5688faedd0ffb79eb6bb6b3ac9871911838eef14e9203f9377290144f3](https://genlayer-explorer.vercel.app/tx/0x2c6bec5688faedd0ffb79eb6bb6b3ac9871911838eef14e9203f9377290144f3) | Success |
+| seller_photo | [0x1a73ff36145179ef3674dc2777e2447a3261a272fad1e695ae3df117a6d8607f](https://genlayer-explorer.vercel.app/tx/0x1a73ff36145179ef3674dc2777e2447a3261a272fad1e695ae3df117a6d8607f) | Success |
+
+The two `submit_photo` calls sent the public PNG fixtures above as raw bytes. Read `get_evidence("D1")`, decode each `image` hex string into bytes, and compare SHA-256 with the fixture table. Both hashes matched exactly. The buyer submitted 8,911 bytes and the seller 8,991 bytes. The browser displayed both images. A separate browser conversion of the buyer PNG produced a 7,083-byte JPEG. The recorded transactions used the SDK directly.
+
+The response deadline is December 14, 2026 at 05:57:47 UTC. Both uploads are verified. Photo adjudication is pending. Check `get_deal("D1").assessment_images` after resolution. The intended value is `Image 1 = buyer evidence 1, Image 2 = seller evidence 2`. A text fallback has its own explicit label. These labels record the inputs the contract supplied, without attesting to how a provider interpreted them.

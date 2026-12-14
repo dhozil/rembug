@@ -1,17 +1,23 @@
 // Live Studionet proof with two unlocked GenLayer CLI test accounts.
 // The public checkpoint stays outside the repository and makes runs resumable.
 // Run from frontend: node scripts/e2e-steward-proof.mjs
+// Add --photos for the 14-day photo deployment and a separate checkpoint.
 // After preparation, rerun after the printed real one-hour response deadline.
 import {createClient,createAccount,isSuccessful} from 'genlayer-js';
+import {photoBytes} from '../src/services/photo.js';
 import {studionet} from 'genlayer-js/chains';
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
-const path=process.env.REMBUG_PROOF_CHECKPOINT || join(process.env.TEMP,'rembug-steward-live-proof.json');
+const photos = process.argv.includes('--photos');
+const address = photos ? '0x1cdE453e240f2b2855935968B55D8D7ad785FdC7' : '0x9f02d34f45F658834C716bDC1e0B114583B55be0';
+const path = process.env.REMBUG_PROOF_CHECKPOINT || join(process.env.TEMP,
+  photos ? 'rembug-photo-proof.json' : 'rembug-steward-live-proof.json');
 const json=x=>JSON.stringify(x,(_,v)=>typeof v==='bigint'?v.toString():v,2);
-let ev=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):{contract:'0x9f02d34f45F658834C716bDC1e0B114583B55be0',reference:'steward-image-proof-'+randomUUID(),transactions:[],title:'Balanced Evidence and Dispute Guards - On-chain Verification'};
+let ev=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):{contract:address,reference:'steward-image-proof-'+randomUUID(),transactions:[],title:photos ? 'Direct Photo Evidence - Printed Card Dispute' : 'Balanced Evidence and Dispute Guards - On-chain Verification'};
+assert.equal(ev.contract, address);
 function save(){
  for(let i=0;i<4;i++){
   try{writeFileSync(path,json(ev));return;}
@@ -37,7 +43,7 @@ async function send(client,label,functionName,args=[],value=0n,expectedError='')
   assert(fees,'Need successful fee estimate first');if(!expectedError){ev.normalFees=fees;save();}
   fees.feeValue=BigInt(fees.feeValue);
   const hash=await client.writeContract({address:ev.contract,functionName,args,value,fees});
-  tx={label,functionName,args,hash,submittedAt:new Date().toISOString(),expectedError};ev.transactions.push(tx);save();console.log('submitted '+label+' '+hash);
+  tx={label,functionName,args:functionName==='submit_photo'?[args[0],args[1].length,args[2]]:args,hash,submittedAt:new Date().toISOString(),expectedError};ev.transactions.push(tx);save();console.log('submitted '+label+' '+hash);
  }
  if(!tx.verified){
   const receipt=await retry(()=>client.waitForTransactionReceipt({hash:tx.hash,waitUntil:'finalized',interval:8000,retries:120}));
@@ -49,7 +55,14 @@ async function send(client,label,functionName,args=[],value=0n,expectedError='')
  console.log(json({label,hash:tx.hash,success:tx.executionSuccess,reason:tx.reason}));return tx;
 }
 const args=[ev.title,'A synthetic test trade: one printed Python logo card, showing the blue and yellow Python emblem. The submitted Vue and Python images are controlled test fixtures, not evidence of a real purchase. Ships within two days of escrow funding.','',1000000000000000n,2,ev.reference];
-if(!ev.sourceVerification){const source=await retry(()=>sc.getContractCode(ev.contract));const local=readFileSync('../contracts/rembug.py');assert(Buffer.from(source).equals(local));ev.sourceVerification={sha256:createHash('sha256').update(local).digest('hex'),byteMatch:true};save();}
+// Pin each live deployment independently of later workspace changes.
+const source = await retry(() => sc.getContractCode(address));
+const sha256 = createHash('sha256').update(source).digest('hex');
+assert.equal(sha256, photos
+  ? '424d11948dd4a4b5c71a89737c9fa2cf72a297d20a38c6890c0ef23978d3a83c'
+  : 'ab8e12ead85b7bc4904f330176a045b5880fa1dd0a872d4d4ac5dccba7ef04ae');
+ev.sourceVerification = {sha256, byteMatch:true};
+save();
 await send(sc,'create','create_deal',args);
 if(!ev.dealId){ev.dealId=await read('get_deal_id_by_reference',[ev.seller,ev.reference]);assert(ev.dealId);save();}
 let d=await read('get_deal',[ev.dealId]);
@@ -66,6 +79,55 @@ if(d.status==='funded'){
 d=await read('get_deal',[ev.dealId]);
 const buyerImage='https://raw.githubusercontent.com/github/explore/main/topics/vue/vue.png';
 const sellerImage='https://raw.githubusercontent.com/github/explore/main/topics/python/python.png';
+if (photos) {
+  assert.equal(Number(d.ship_by), Number(d.funded_at) + 2 * 86400);
+  if (d.status === 'shipped') {
+    await send(bc, 'claim', 'open_claim', [ev.dealId, 'The printed card I received has the wrong logo. Compare the two photos.', '']);
+  }
+  const claimed = await read('get_deal', [ev.dealId]);
+  ev.resolveAfter = Number(claimed.claimed_at) + 3600;
+  ev.resolveAfterUtc = new Date(ev.resolveAfter * 1000).toISOString();
+  save();
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+  const fixtures = [
+    [bc, 'buyer', buyerImage, 'd5f03fd053840db191023343de773e4dd8965840738a18f9a66443cad76f2b06'],
+    [sc, 'seller', sellerImage, '8f7f16bf66c09445686f1058637a336e6401e2ac3c58436b3bb3e3bb0ce499ba'],
+  ];
+  for (const [client, role, url, expected] of fixtures) {
+    const label = role + '_photo';
+    let bytes;
+    if (!ev.transactions.some(t => t.label === label)) {
+      const response = await retry(() => fetch(url));
+      assert(response.ok);
+      bytes = new Uint8Array(await response.arrayBuffer());
+      assert.equal(digest(bytes), expected);
+    }
+    await send(client, label, 'submit_photo', [ev.dealId, bytes, role + ' printed card fixture']);
+  }
+  const evidence = await read('get_evidence', [ev.dealId]);
+  assert.equal(evidence.length, 2);
+  ev.photos = evidence.map(({role, image}, i) => {
+    assert.equal(role, fixtures[i][1]);
+    const bytes = photoBytes(image);
+    assert.equal(digest(bytes), fixtures[i][3]);
+    return {role, bytes:bytes.length, sha256:digest(bytes)};
+  });
+  save();
+  console.log(json(ev.photos));
+  if (Date.now()/1000 < ev.resolveAfter + 2) {
+    console.log('WAIT_REQUIRED ' + ev.resolveAfterUtc);
+    process.exit(0);
+  }
+  if (claimed.status === 'claimed' || ev.transactions.some(t => t.label === 'resolve')) {
+    await send(sc, 'resolve', 'resolve', [ev.dealId]);
+  }
+  ev.resolvedDeal = await read('get_deal', [ev.dealId]);
+  save();
+  assert.equal(ev.resolvedDeal.status, 'resolved');
+  assert.equal(ev.resolvedDeal.assessment_images, 'Image 1 = buyer evidence 1, Image 2 = seller evidence 2');
+  console.log('PHOTO REVIEW VERIFIED', json(ev.resolvedDeal));
+  process.exit(0);
+}
 if(d.status==='shipped')await send(bc,'claim','open_claim',[ev.dealId,'Synthetic fixture: the delivered card shows a Vue logo, whereas the written description promised a Python logo card. Compare buyer and seller images and the recorded shipping times.',buyerImage]);
 d=await read('get_deal',[ev.dealId]);
 ev.claimedDeal=d;ev.resolveAfter=d.claimed_at+3600;ev.resolveAfterUtc=new Date(ev.resolveAfter*1000).toISOString();save();console.log('REAL RESPONSE DEADLINE '+ev.resolveAfterUtc);
@@ -95,6 +157,5 @@ ev.otherSellerDeal=await read('get_deal_id_by_reference',[ev.buyer,ev.reference]
 ev.preparationVerified=true;ev.preparationVerifiedAt=new Date().toISOString();save();
 console.log('PREPARATION VERIFIED '+json({contract:ev.contract,dealId:ev.dealId,responseDeadline:ev.resolveAfterUtc,evidence:ev.evidence,interferenceDeal:ev.interferenceDeal}));
 if(Date.now()/1000<ev.resolveAfter+2){console.log('WAIT_REQUIRED '+ev.resolveAfterUtc);process.exit(0);}
-if((await read('get_deal',[ev.dealId])).status==='claimed')await send(sc,'resolve','resolve',[ev.dealId]);
+if(ev.transactions.some(t=>t.label==='resolve') || (await read('get_deal',[ev.dealId])).status==='claimed')await send(sc,'resolve','resolve',[ev.dealId]);
 ev.resolvedDeal=await read('get_deal',[ev.dealId]);assert.equal(ev.resolvedDeal.status,'resolved');assert(ev.resolvedDeal.resolved_at>=ev.resolveAfter);assert.equal(ev.resolvedDeal.appeal_deadline,ev.resolvedDeal.resolved_at+3*86400);ev.adjudicationVerified=true;save();console.log('ADJUDICATION VERIFIED '+json(ev.resolvedDeal));
-

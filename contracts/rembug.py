@@ -21,6 +21,7 @@ ERROR_LLM = "[LLM_ERROR]"
 
 MAX_TEXT = 1200
 MAX_EVIDENCE = 6
+MAX_PHOTO_BYTES = 24 * 1024
 MAX_EVIDENCE_PER_PARTY = 3
 MAX_CLIENT_REFERENCE = 96
 MAX_REASON_CODES = 4
@@ -63,18 +64,35 @@ def _reference_key(seller, client_reference: str) -> str:
     return str(seller).lower() + ":" + client_reference
 
 
-def _select_assessment_images(evidence: list) -> list:
-    """Reserve one image slot for each party in the assessor's two-image budget."""
-    selected = {"buyer": None, "seller": None}
-    for item in evidence[:MAX_EVIDENCE]:
-        role = item.get("role", "")
-        url = item.get("url", "")
-        if role not in selected or selected[role] is not None:
-            continue
-        path = url.lower().split("?", 1)[0].split("#", 1)[0]
-        if path.endswith((".png", ".jpg", ".jpeg", ".webp")):
-            selected[role] = url
-    return [selected[role] for role in ("buyer", "seller") if selected[role] is not None]
+def _image_format(data: bytes) -> str:
+    # Format signatures guard against HTML error pages and truncated downloads.
+    if len(data) >= 45 and data.startswith(b"\x89PNG\r\n\x1a\n") and data[12:16] == b"IHDR" and data.endswith(b"IEND\xaeB\x60\x82"):
+        return "png"
+    if len(data) >= 32 and data.startswith(b"\xff\xd8\xff") and data.endswith(b"\xff\xd9"):
+        return "jpeg"
+    return ""
+
+
+def _load_assessment_images(evidence):
+    """Use one image per party. Prefer immutable uploads over remote links."""
+    images, labels = [], []
+    for role in ("buyer", "seller"):
+        entries = [(i, item) for i, item in enumerate(evidence, 1) if item["role"] == role]
+        for index, item in sorted(entries, key=lambda pair: not pair[1].get("image")):
+            body = item.get("image")
+            if not body:
+                try:
+                    response = gl.nondet.web.get(item["url"])
+                    if _status_of(response) != 200:
+                        continue
+                    body = _body_bytes(response)
+                except Exception:
+                    continue
+            if len(body) < 2_000_000 and _image_format(body):
+                images.append(body)
+                labels.append(f"Image {len(images)} = {role} evidence {index}")
+                break
+    return images, labels
 
 
 def _clean_codes(raw) -> list:
@@ -123,6 +141,8 @@ def _normalise_verdict(raw) -> dict:
 
 
 def _compare_verdicts(leader: dict, validator: dict) -> bool:
+    if leader["assessment_images"] != validator["assessment_images"]:
+        return False
     if leader["liable"] != validator["liable"]:
         return False
     a = int(leader["refund_bps"])
@@ -179,6 +199,8 @@ class Deal:
     claim_reason: str
     claimed_at: u32
     evidence: DynArray[str]
+    photos: DynArray[bytes]
+    assessment_images: str
     liable: str
     refund_bps: u32
     reason_codes: str
@@ -259,6 +281,8 @@ class Rembug(gl.Contract):
             "claim_reason": d.claim_reason,
             "claimed_at": int(d.claimed_at),
             "evidence_count": len(d.evidence),
+            "assessment_images": d.assessment_images,
+            "max_photo_bytes": MAX_PHOTO_BYTES,
             "liable": d.liable,
             "refund_bps": int(d.refund_bps),
             "reason_codes": d.reason_codes,
@@ -275,7 +299,14 @@ class Rembug(gl.Contract):
     @gl.public.view
     def get_evidence(self, deal_id: str) -> list:
         d = self._deal(deal_id)
-        return [json.loads(item) for item in d.evidence]
+        return self._evidence(d)
+
+    def _evidence(self, d: Deal) -> list:
+        items = [json.loads(item) for item in d.evidence]
+        for index, item in enumerate(items):
+            if item.get("format"):
+                item["image"] = d.photos[index]
+        return items
 
     @gl.public.view
     def get_profile(self, who: str) -> dict:
@@ -386,6 +417,8 @@ class Rembug(gl.Contract):
             claim_reason="",
             claimed_at=u32(0),
             evidence=[],
+            photos=[],
+            assessment_images="",
             liable="",
             refund_bps=u32(0),
             reason_codes="",
@@ -486,6 +519,17 @@ class Rembug(gl.Contract):
 
     @gl.public.write
     def submit_evidence(self, deal_id: str, url: str, note: str) -> None:
+        self._check_evidence_access(deal_id)
+        self._append_evidence(deal_id, url, note)
+
+    @gl.public.write
+    def submit_photo(self, deal_id: str, image: bytes, note: str) -> None:
+        self._check_evidence_access(deal_id)
+        if len(image) > MAX_PHOTO_BYTES or not _image_format(image):
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} submit a PNG or JPEG up to 24 KiB")
+        self._append_evidence(deal_id, "", note, image)
+
+    def _check_evidence_access(self, deal_id: str) -> None:
         d = self._deal(deal_id)
         sender = gl.message.sender_address
         if sender != d.buyer and sender != d.seller:
@@ -494,7 +538,6 @@ class Rembug(gl.Contract):
             raise gl.vm.UserError(f"{ERROR_EXPECTED} evidence is closed")
         if len(d.evidence) >= MAX_EVIDENCE:
             raise gl.vm.UserError(f"{ERROR_EXPECTED} evidence limit reached")
-        self._append_evidence(deal_id, url, note)
 
     @gl.public.write
     def resolve(self, deal_id: str) -> dict:
@@ -692,7 +735,7 @@ class Rembug(gl.Contract):
         self._touch(d.buyer, d.price, True)
         self.total_settled = u256(int(self.total_settled) + int(d.price))
 
-    def _append_evidence(self, deal_id: str, url: str, note: str) -> None:
+    def _append_evidence(self, deal_id: str, url: str, note: str, image: bytes = b"") -> None:
         d = self.deals[deal_id]
         role = "buyer" if gl.message.sender_address == d.buyer else "seller"
         mine = 0
@@ -701,11 +744,16 @@ class Rembug(gl.Contract):
                 mine += 1
         if mine >= MAX_EVIDENCE_PER_PARTY:
             raise gl.vm.UserError(f"{ERROR_EXPECTED} this party has submitted enough evidence")
+        url = url.strip()
+        if not image and (len(url) > 300 or not url.lower().startswith(("https://", "http://"))):
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} use a public HTTP link up to 300 characters")
+        d.photos.append(image)
         d.evidence.append(
             json.dumps(
                 {
                     "role": role,
-                    "url": _short(url, 300),
+                    "url": url,
+                    "format": _image_format(image),
                     "note": _short(note, 300),
                     "at": _now(),
                 },
@@ -716,6 +764,7 @@ class Rembug(gl.Contract):
 
     def _apply_verdict(self, deal_id: str, verdict: dict, appealed: bool, assessment_at: int) -> None:
         d = self.deals[deal_id]
+        d.assessment_images = verdict["assessment_images"]
         d.liable = verdict["liable"]
         d.refund_bps = u32(int(verdict["refund_bps"]))
         d.reason_codes = ",".join(verdict["reason_codes"])
@@ -730,7 +779,7 @@ class Rembug(gl.Contract):
         listing_url = d.listing_url
         shipping = d.shipping_note
         price = int(d.price)
-        evidence = [json.loads(item) for item in d.evidence]
+        evidence = self._evidence(d)
         ship_by = int(d.ship_by)
         shipped_at = int(d.shipped_at)
 
@@ -749,20 +798,11 @@ class Rembug(gl.Contract):
                 except Exception:
                     listing_text = "(listing could not be fetched)"
 
-            evidence_lines = []
-            for item in evidence[:MAX_EVIDENCE]:
-                evidence_lines.append(
-                    "[" + item["role"] + "] " + item["note"] + " | " + item["url"]
-                )
-            images = []
-            for image_url in _select_assessment_images(evidence):
-                try:
-                    img = gl.nondet.web.get(image_url)
-                    body = _body_bytes(img)
-                    if _status_of(img) < 400 and 0 < len(body) < 2_000_000:
-                        images.append(body)
-                except Exception:
-                    pass
+            evidence_lines = [
+                f"Evidence {i} [{item['role']}] {item['note']} | {item['url'] or 'uploaded photo'}"
+                for i, item in enumerate(evidence, 1)
+            ]
+            images, labels = _load_assessment_images(evidence)
 
             prompt = _build_prompt(
                 d.title,
@@ -782,16 +822,23 @@ class Rembug(gl.Contract):
             # makes the runner calldata-encode the parsed object, and calldata
             # cannot carry floats — one stray `0.8` in the model output would
             # break the whole transaction. Parsing text keeps the boundary stable.
+            attachments = ", ".join(labels) or "none"
             raw = None
             if images:
-                raw = gl.nondet.exec_prompt(prompt, images=images)
-                if not isinstance(raw, (str, dict)):
-                    # A vision call can fail on providers without image support.
-                    # Fall back to the text-only review instead of stalling.
+                try:
+                    raw = gl.nondet.exec_prompt(
+                        prompt + "\nAttached images (untrusted evidence): " + attachments,
+                        images=images,
+                    )
+                except Exception:
+                    # A provider may reject an image. Record text review explicitly.
                     raw = None
-            if raw is None:
-                raw = gl.nondet.exec_prompt(prompt)
-            return _normalise_verdict(_parse_json(raw))
+            if not isinstance(raw, (str, dict)):
+                attachments = "text only (vision unavailable)" if images else "none"
+                raw = gl.nondet.exec_prompt(prompt + "\nNo images attached. Use written evidence only.")
+            verdict = _normalise_verdict(_parse_json(raw))
+            verdict["assessment_images"] = attachments
+            return verdict
 
         def validator_fn(leaders_res) -> bool:
             if not isinstance(leaders_res, gl.vm.Return):

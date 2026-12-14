@@ -56,6 +56,13 @@
       "rotations": ["3"],
       "appealRounds": "0"
     },
+    "submit_photo": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
     "settle": {
       "leaderTimeunitsAllocation": "100",
       "validatorTimeunitsAllocation": "200",
