@@ -1,8 +1,8 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { ArrowRight, Loader2 } from "lucide-vue-next";
-import { read, write, wallet, readableError } from "../../services/genlayer";
+import { read, write, waitForWrite, wallet, readableError } from "../../services/genlayer";
 import { toWei, fmtGen } from "../../services/format";
 import { notify, notifyError } from "../../services/toast";
 
@@ -10,9 +10,6 @@ const router = useRouter();
 const busy = ref(false);
 const error = ref("");
 const created = ref(null);
-
-// Which side the reader is on decides the whole flow, so it is asked first.
-const side = ref("seller");
 
 const baseline = {
   title: "Blue rain jacket, size M",
@@ -47,23 +44,30 @@ const sellerNet = computed(() => {
   return fmtGen(wei.value - wei.value / 100n);
 });
 
-const copy = computed(() =>
-  side.value === "seller"
-    ? {
-        eyebrow: "For the seller",
-        title: "Write the deal you are offering.",
-        lede: "You write it once: the item, the flaws you know about, the price, and how fast you ship. That text is what the assessor reads if anything goes wrong, so write the flaw now and you never have to argue about it later.",
-        submit: "Record the deal",
-        note: "Recording costs one signature and no money. Your buyer opens the docket link and locks the price.",
-      }
-    : {
-        eyebrow: "For the buyer",
-        title: "Turn a chat deal into a record.",
-        lede: "Paste what the seller promised, set the price you are about to pay, and record it. Then connect your wallet and lock the money. The seller only gets paid after you confirm receipt.",
-        submit: "Record the deal",
-        note: "You are recording it on your own behalf. Locking the price is the next step, on the docket page.",
-      }
-);
+const copy = {
+  eyebrow: "For the seller",
+  title: "Write the deal you are offering.",
+  lede: "Record the item, its known flaws, the price, and how soon you will ship after the buyer locks the funds. This is the promise the assessor will review if anything goes wrong.",
+  submit: "Record the deal",
+  note: "Recording costs one signature and no money. Share the docket with your buyer so they can fund it.",
+};
+
+const pendingCreate = ref(null);
+
+async function recoverDealId({ seller, reference }) {
+  let lastError;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      const id = await read("get_deal_id_by_reference", [seller, reference]);
+      if (id) return id;
+    } catch (err) {
+      lastError = err;
+    }
+    if (attempt < 4) await new Promise((resolve) => window.setTimeout(resolve, 1200));
+  }
+  if (lastError) throw lastError;
+  throw new Error("The deal transaction finalized, but its docket ID is still syncing. Submit again to retry the lookup; the app will not create a duplicate.");
+}
 
 function clearForm() {
   Object.assign(form, blank());
@@ -101,18 +105,33 @@ async function submit() {
 
   busy.value = true;
   try {
+    if (pendingCreate.value) {
+      await waitForWrite(pendingCreate.value.hash);
+      created.value = await recoverDealId(pendingCreate.value);
+      pendingCreate.value = null;
+      notify("Deal recorded", "The docket is live. Send the link to the other side.", "success");
+      return;
+    }
+
+    const clientReference = crypto.randomUUID();
+    const creatingSeller = wallet.address;
     await write("create_deal", [
       form.title.trim(),
       form.description.trim(),
       form.listing_url.trim(),
       price,
       Number(form.ship_within_days),
-    ]);
-    const recent = await read("get_recent", [1]);
-    const id = Array.isArray(recent) && recent[0] ? recent[0].id : null;
-    created.value = id;
+      clientReference,
+    ], 0n, {
+      onSubmitted(hash) {
+        pendingCreate.value = { seller: creatingSeller, reference: clientReference, hash };
+      },
+    });
+    created.value = await recoverDealId(pendingCreate.value);
+    pendingCreate.value = null;
     notify("Deal recorded", "The docket is live. Send the link to the other side.", "success");
   } catch (err) {
+    if (err.code === "EXECUTION_FAILED") pendingCreate.value = null;
     error.value = readableError(err);
     notifyError(err, "Could not create the deal");
   } finally {
@@ -130,11 +149,6 @@ async function share(value) {
   }
 }
 
-onMounted(() => {
-  if (new URLSearchParams(window.location.hash.split("?")[1] || "").get("side") === "buyer") {
-    side.value = "buyer";
-  }
-});
 </script>
 
 <template>
@@ -146,9 +160,7 @@ onMounted(() => {
       <span class="eyebrow">Recorded</span>
       <h1 class="page-title">Docket {{ created }} is live.</h1>
       <p class="page-lede">
-        {{ side === "seller"
-          ? "Send this link to your buyer. They lock the price, you ship, and the money stays in the contract until the deal closes."
-          : "Open the docket and lock the price. The seller only gets paid after you confirm receipt or the claim window runs out." }}
+        Send this link to your buyer. They lock the price, you ship, and the money stays in the contract until the deal closes.
       </p>
       <div class="actions">
         <RouterLink :to="`/kesepakatan/${created}`" class="btn btn-primary">
@@ -167,29 +179,6 @@ onMounted(() => {
         <h1 class="page-title">{{ copy.title }}</h1>
         <p class="page-lede">{{ copy.lede }}</p>
       </header>
-
-      <div class="side-switch" role="radiogroup" aria-label="Which side are you on">
-        <button
-          class="side-option"
-          role="radio"
-          :aria-checked="side === 'seller'"
-          :class="{ 'is-active': side === 'seller' }"
-          @click="side = 'seller'"
-        >
-          <span class="mono side-k">I am the seller</span>
-          <span class="side-n">I write what I am selling and ship after the money is locked.</span>
-        </button>
-        <button
-          class="side-option"
-          role="radio"
-          :aria-checked="side === 'buyer'"
-          :class="{ 'is-active': side === 'buyer' }"
-          @click="side = 'buyer'"
-        >
-          <span class="mono side-k">I am the buyer</span>
-          <span class="side-n">I record the agreed deal, then lock the money so the seller can ship.</span>
-        </button>
-      </div>
 
       <form class="wide" @submit.prevent="submit">
         <div class="form-bar">
@@ -260,6 +249,9 @@ onMounted(() => {
         <p v-if="!wallet.address" class="note mt-24">
           No wallet connected. You can fill the form in; recording it needs a signature from the
           wallet that will appear on the docket.
+        </p>
+        <p class="note mt-24">
+          Buying? Ask the seller to create the docket and share its link. You can open it by docket number or from the deal book.
         </p>
 
         <div class="actions mt-40">

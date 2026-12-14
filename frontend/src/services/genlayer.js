@@ -1,10 +1,10 @@
 import { computed, reactive } from "vue";
-import { createClient } from "genlayer-js";
+import { createClient, isSuccessful } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
 import { notify } from "./toast";
 
 export const CONTRACT_ADDRESS =
-  import.meta.env.VITE_REMBUG_ADDRESS || "0x75813B9e20Bf04E11e7C64289A4C8E57Ab45Df23";
+  import.meta.env.VITE_REMBUG_ADDRESS || "0x59F76546569a9E8F8e9390222837c329c3210716";
 
 export const EXPLORER = "https://genlayer-explorer.vercel.app";
 export const CHAIN = studionet;
@@ -155,7 +155,7 @@ function getWriteClient() {
   return writeClient;
 }
 
-export async function write(functionName, args = [], value = 0n) {
+export async function write(functionName, args = [], value = 0n, { onSubmitted } = {}) {
   const client = getWriteClient();
   const fees = await client.estimateTransactionFeesForWrite({
     address: CONTRACT_ADDRESS,
@@ -170,7 +170,12 @@ export async function write(functionName, args = [], value = 0n) {
     value,
     fees,
   });
-  const receipt = await client.waitForTransactionReceipt({
+  onSubmitted?.(hash);
+  return waitForWrite(hash);
+}
+
+export async function waitForWrite(hash) {
+  const receipt = await readClient.waitForTransactionReceipt({
     hash,
     waitUntil: "finalized",
     interval: 4000,
@@ -181,15 +186,16 @@ export async function write(functionName, args = [], value = 0n) {
 }
 
 function assertExecuted(receipt) {
+  if (isSuccessful(receipt)) return;
   const consensus = receipt?.consensus_data || receipt?.consensusData;
   const leaders = consensus?.leader_receipt || consensus?.leaderReceipt;
   const leader = Array.isArray(leaders) ? leaders[0] : leaders;
   const result = leader?.execution_result || leader?.executionResult;
-  if (!leader || result === "SUCCESS") return;
-
   const stderr = leader?.genvm_result?.stderr || leader?.genvmResult?.stderr || "";
   const payload = leader?.result?.payload || "";
-  throw new Error(readableError(stderr || payload || result));
+  const error = new Error(readableError(stderr || payload || result || "Contract execution failed."));
+  error.code = "EXECUTION_FAILED";
+  throw error;
 }
 
 export function readableError(error) {

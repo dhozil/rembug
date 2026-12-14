@@ -5,11 +5,30 @@ escrow accounting, appeal handling, and validator disagreement. They do not
 exercise real consensus or real web/LLM calls — see tests/integration for that.
 """
 
+import ast
 import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
 PRICE = 1_000_000
+
+
+def _assessment_image_selector():
+    contract_path = Path(__file__).resolve().parents[1] / "contracts" / "rembug.py"
+    module = ast.parse(contract_path.read_text(encoding="utf-8"))
+    selector = next(
+        node for node in module.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_select_assessment_images"
+    )
+    isolated = ast.Module(
+        body=[ast.Assign(targets=[ast.Name(id="MAX_EVIDENCE", ctx=ast.Store())], value=ast.Constant(6)), selector],
+        type_ignores=[],
+    )
+    namespace = {}
+    exec(compile(ast.fix_missing_locations(isolated), str(contract_path), "exec"), namespace)
+    return namespace["_select_assessment_images"]
 
 DESCRIPTION = (
     "White sneakers, size 42, new condition, original box included, "
@@ -19,7 +38,12 @@ DESCRIPTION = (
 
 @pytest.fixture
 def rembug(direct_deploy):
-    return direct_deploy("contracts/rembug.py", 100)
+    return direct_deploy("contracts/rembug.py", 100, 14 * 24 * 3600)
+
+
+@pytest.fixture
+def rembug_5m(direct_deploy):
+    return direct_deploy("contracts/rembug.py", 100, 5 * 60)
 
 
 def _create(direct_vm, contract, seller, price=PRICE):
@@ -30,6 +54,7 @@ def _create(direct_vm, contract, seller, price=PRICE):
         "https://listing.example/sneakers-42",
         price,
         3,
+        "test-reference",
     )
     return deal_id
 
@@ -59,10 +84,14 @@ def _verdict(liable="seller", refund=10000, codes=None):
 def test_create_and_fund(direct_vm, rembug, direct_alice, direct_bob):
     deal_id = _create(direct_vm, rembug, direct_alice)
     assert deal_id == "D1"
+    assert rembug.get_deal_id_by_reference(str(direct_alice), "test-reference") == deal_id
 
     deal = rembug.get_deal(deal_id)
     assert deal["status"] == "draft"
     assert deal["price"] == str(PRICE)
+    assert deal["seller"] == str(direct_alice)
+    assert deal["buyer"] == ""
+    assert deal["ship_by"] == 0
 
     _fund(direct_vm, rembug, deal_id, direct_bob)
 
@@ -70,6 +99,28 @@ def test_create_and_fund(direct_vm, rembug, direct_alice, direct_bob):
     assert deal["status"] == "funded"
     assert deal["buyer"] == str(direct_bob)
     assert rembug.get_stats()["escrowed"] == str(PRICE)
+
+
+def test_shipping_deadline_starts_when_escrow_is_funded(direct_vm, rembug, direct_alice, direct_bob):
+    direct_vm.warp("2030-01-01T10:00:00+00:00")
+    deal_id = _create(direct_vm, rembug, direct_alice)
+    created = rembug.get_deal(deal_id)
+
+    direct_vm.warp("2030-01-11T10:00:00+00:00")
+    _fund(direct_vm, rembug, deal_id, direct_bob)
+    funded = rembug.get_deal(deal_id)
+
+    assert funded["funded_at"] > created["created_at"]
+    assert funded["ship_by"] == funded["funded_at"] + 3 * 86400
+    assert funded["ship_by"] > created["created_at"] + 3 * 86400
+
+    direct_vm.sender = direct_bob
+    direct_vm.warp("2030-01-14T10:00:00+00:00")
+    with direct_vm.expect_revert("still inside shipping window"):
+        rembug.open_claim(deal_id, "The seller has not shipped the promised item yet.", "")
+    direct_vm.warp("2030-01-14T10:00:01+00:00")
+    rembug.open_claim(deal_id, "The seller has not shipped the promised item yet.", "")
+    assert rembug.get_deal(deal_id)["status"] == "claimed"
 
 
 def test_seller_cannot_fund_own_deal(direct_vm, rembug, direct_alice):
@@ -104,6 +155,96 @@ def test_happy_path_pays_seller_and_fee(direct_vm, rembug, direct_alice, direct_
     seller_profile = rembug.get_profile(str(direct_alice))
     assert seller_profile["completed"] == 1
     assert seller_profile["score"] > 500
+
+
+def test_anyone_can_release_silent_buyer_escrow_after_claim_window(
+    direct_vm, rembug, direct_alice, direct_bob, direct_owner
+):
+    direct_vm.warp("2030-01-01T10:00:00+00:00")
+    deal_id = _create(direct_vm, rembug, direct_alice)
+    _fund(direct_vm, rembug, deal_id, direct_bob)
+    _ship(direct_vm, rembug, deal_id, direct_alice)
+    shipped = rembug.get_deal(deal_id)
+    window = int(rembug.get_stats()["claim_window_seconds"])
+    deadline = datetime.fromtimestamp(shipped["shipped_at"], tz=timezone.utc) + timedelta(seconds=window)
+
+    direct_vm.sender = direct_bob
+    direct_vm.warp(deadline.isoformat())
+    with direct_vm.expect_revert("claim window is still open"):
+        rembug.release_after_claim_window(deal_id)
+
+    direct_vm.sender = direct_owner
+    direct_vm.warp((deadline + timedelta(seconds=1)).isoformat())
+    rembug.release_after_claim_window(deal_id)
+
+    completed = rembug.get_deal(deal_id)
+    fee = PRICE // 100
+    assert completed["status"] == "completed"
+    assert int(completed["payout_seller"]) == PRICE - fee
+    assert int(completed["fee_paid"]) == fee
+    assert int(rembug.get_credit(str(direct_alice))) == PRICE - fee
+    assert int(rembug.get_credit(str(direct_owner))) == fee
+    assert rembug.get_profile(str(direct_alice))["completed"] == 1
+
+
+def test_five_minute_window_rejects_at_deadline_and_releases_after(
+    direct_vm, rembug_5m, direct_alice, direct_bob, direct_owner
+):
+    assert int(rembug_5m.get_stats()["claim_window_seconds"]) == 5 * 60
+    direct_vm.warp("2030-01-01T10:00:00+00:00")
+    deal_id = _create(direct_vm, rembug_5m, direct_alice)
+    _fund(direct_vm, rembug_5m, deal_id, direct_bob)
+    _ship(direct_vm, rembug_5m, deal_id, direct_alice)
+    shipped_at = rembug_5m.get_deal(deal_id)["shipped_at"]
+    deadline = datetime.fromtimestamp(shipped_at, tz=timezone.utc) + timedelta(minutes=5)
+
+    direct_vm.sender = direct_owner
+    direct_vm.warp(deadline.isoformat())
+    with direct_vm.expect_revert("claim window is still open"):
+        rembug_5m.release_after_claim_window(deal_id)
+
+    direct_vm.warp((deadline + timedelta(seconds=1)).isoformat())
+    rembug_5m.release_after_claim_window(deal_id)
+
+    completed = rembug_5m.get_deal(deal_id)
+    fee = PRICE // 100
+    assert completed["status"] == "completed"
+    assert int(completed["payout_seller"]) == PRICE - fee
+    assert int(completed["fee_paid"]) == fee
+    assert int(rembug_5m.get_credit(str(direct_alice))) == PRICE - fee
+
+
+def test_buyer_can_open_claim_at_five_minute_deadline(
+    direct_vm, rembug_5m, direct_alice, direct_bob
+):
+    direct_vm.warp("2030-01-01T10:00:00+00:00")
+    deal_id = _create(direct_vm, rembug_5m, direct_alice)
+    _fund(direct_vm, rembug_5m, deal_id, direct_bob)
+    _ship(direct_vm, rembug_5m, deal_id, direct_alice)
+    shipped_at = rembug_5m.get_deal(deal_id)["shipped_at"]
+    deadline = datetime.fromtimestamp(shipped_at, tz=timezone.utc) + timedelta(minutes=5)
+
+    direct_vm.sender = direct_bob
+    direct_vm.warp(deadline.isoformat())
+    rembug_5m.open_claim(
+        deal_id,
+        "The item is materially different from the description.",
+        "https://evidence.example/item.jpg",
+    )
+
+    assert rembug_5m.get_deal(deal_id)["status"] == "claimed"
+
+
+def test_disputed_escrow_cannot_use_silent_buyer_release(direct_vm, rembug, direct_alice, direct_bob):
+    deal_id = _create(direct_vm, rembug, direct_alice)
+    _fund(direct_vm, rembug, deal_id, direct_bob)
+    _ship(direct_vm, rembug, deal_id, direct_alice)
+    direct_vm.sender = direct_bob
+    rembug.open_claim(deal_id, "The item is materially different from the description.", "")
+    direct_vm.warp("2030-02-01T10:00:00+00:00")
+
+    with direct_vm.expect_revert("shipped, undisputed"):
+        rembug.release_after_claim_window(deal_id)
 
 
 def test_claim_resolution_full_refund(direct_vm, rembug, direct_alice, direct_bob):
@@ -284,6 +425,20 @@ def test_evidence_limits(direct_vm, rembug, direct_alice, direct_bob):
 
     direct_vm.sender = direct_alice
     rembug.submit_evidence(deal_id, "https://evidence.example/s.jpg", "seller proof")
+
+
+def test_assessment_image_budget_keeps_one_image_for_each_party():
+    evidence = [
+        {"role": "buyer", "url": "https://evidence.example/buyer-1.jpg?download=1"},
+        {"role": "buyer", "url": "https://evidence.example/buyer-2.png"},
+        {"role": "buyer", "url": "https://evidence.example/buyer-3.webp"},
+        {"role": "seller", "url": "https://evidence.example/seller.jpg#proof"},
+    ]
+
+    assert _assessment_image_selector()(evidence) == [
+        "https://evidence.example/buyer-1.jpg?download=1",
+        "https://evidence.example/seller.jpg#proof",
+    ]
 
 
 def test_validator_disagreement_is_detected(direct_vm, rembug, direct_alice, direct_bob):

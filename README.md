@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://genlayer-explorer.vercel.app/address/0x75813B9e20Bf04E11e7C64289A4C8E57Ab45Df23">Studionet contract</a>
+  <a href="https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716">Studionet contract</a>
   · Chain ID 61999 · Prototype
 </p>
 
@@ -25,7 +25,7 @@ Rembug gives informal trades — from social shops to community markets — a sh
 | **Designed for** | Community buyers, independent sellers, and marketplace admins |
 | **Network** | GenLayer Studionet · Chain ID 61999 |
 | **Frontend** | Vue 3 · Vite · Vue Router · genlayer-js |
-| **Default contract** | [View on GenLayer Explorer](https://genlayer-explorer.vercel.app/address/0x75813B9e20Bf04E11e7C64289A4C8E57Ab45Df23) |
+| **Default contract** | [0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716) |
 | **Hosting** | Static frontend · Vercel-ready |
 
 ## How it works
@@ -46,19 +46,22 @@ flowchart TD
 
 1. **Agree on the terms.** The seller records a title, description, listing URL, price, and shipping deadline.
 2. **Fund the deal.** The buyer deposits the exact price into the contract.
-3. **Complete the trade.** The seller marks the item shipped. The buyer confirms receipt to release the seller's payout credit.
+3. **Complete the trade.** The seller marks the item shipped. The buyer confirms receipt to release the seller's payout credit. If the buyer stays silent, the seller can trigger the guarded release after the 14-day claim window.
 4. **Open a claim if needed.** The buyer explains the issue and both parties can submit public evidence links. After the seller's reply window, anyone can trigger an assessment.
 5. **Appeal and settle.** Either party can appeal within the appeal window. The contract records credits for the buyer, seller, and treasury; each party withdraws their own credit.
 
 ### Contract rules
 
-- Claims are allowed up to 14 days after shipping, or after the ship-by date has passed.
+- The shipping deadline is calculated from the time escrow is funded. A buyer can claim non-delivery after that deadline, or claim a shipped item's issue within 14 days of the shipment record.
+- If a buyer stays silent after shipment, the seller can release the undisputed payout after the 14-day claim window. The contract checks the deal is still shipped and rejects early or disputed releases.
 - The seller has one hour to respond before anyone can trigger the verdict.
 - The verdict identifies the liable party (`seller`, `buyer`, or `shared`) and sets a refund between 0% and 100% in 5% increments.
 - An appeal requires a 5% bond and must be opened within three days. If the verdict changes, the bond is returned; otherwise, it goes to the other party.
 - Each deal accepts up to six evidence links, with at most three per party.
 - The default fee is 1% of the seller's payout, capped at 5%. Refunds are not charged a fee.
 - Payouts use pull-based credits, so a failed wallet transfer does not block settlement.
+
+The seller creates each docket. The buyer is set only when that wallet funds it. Deal creation uses a unique seller-scoped client reference to recover that transaction's own docket ID; the app never assumes the newest global deal belongs to its transaction.
 
 Reputation is attached to wallet addresses and calculated as `500 + 8 × completed + 5 × claims won − 25 × claims lost − 10 × appeals lost`, clamped to 0–1000.
 
@@ -110,6 +113,18 @@ cmd /c deploy.cmd
 
 The deployment command contains the current Studionet fee configuration. Review it before using a different network.
 
+### Five-minute claim-window test
+
+The constructor accepts a claim window from 300 seconds to 14 days. `deploy.cmd` uses `100 1209600` (1% fee, 14 days). For a separate test deployment, run:
+
+~~~powershell
+cmd /c deploy-5m-test.cmd
+~~~
+
+This uses `100 300` (1% fee, five minutes). The deployed test contract is [0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0). The frontend continues to use the 14-day deployment above.
+
+The five minutes start when the seller marks a funded deal shipped. After `shipped_at + 300`, anyone can send `release_after_claim_window(deal_id)` for a still-undisputed shipment. Release at or before that deadline is rejected; a buyer claim is accepted through the deadline. Release records the seller's payout credit and fee; withdrawal is a separate transaction. Network finalization adds time to the five-minute window.
+
 ### Run the demo wallet flow
 
 These scripts send transactions to Studionet. Use test wallets only. Set `REMBUG_WALLET_DIR` to a local folder containing a `.env` with `GENLAYER_DEV_KEY`; the full-flow test also needs `recipient.json` with a `privateKey`.
@@ -147,6 +162,8 @@ npm run build
 
 Direct-mode tests mock nondeterministic assessment and web reads, so they do not prove real validator consensus. Integration and wallet-flow tests cover separate parts of the deployed path.
 
+Steward requirements, corresponding source locations, test evidence, and the on-chain verification record are in [information_needed.md](information_needed.md).
+
 ## Deploy the frontend to Vercel
 
 1. Import the GitHub repository `dhozil/rembug` in Vercel.
@@ -159,7 +176,9 @@ No environment variable is needed for the default contract. To use another deplo
 
 ## Recorded Studionet demo
 
-The full-flow deal **D4**, “Handwoven Indigo Tote Bag — Finalization Test,” completed after all four writes reached finalized receipts. At a price of 0.01 GEN, the contract credited 0.0099 GEN to the seller and 0.0001 GEN as the platform fee. The separate D1 happy path completed at 0.12 GEN with a 0.1188 GEN seller payout and a 0.0012 GEN fee.
+The steward-corrected main contract is deployed at [0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716). Deal **D1**, “Handwoven Indigo Tote Bag — Finalization Test,” finalized on Studionet for 0.01 GEN: seller credit 0.0099 GEN, fee 0.0001 GEN. Deal **D2**, “Silent Buyer Guard — Finalization Test,” also finalized; its early-release simulation was rejected while the 14-day claim window was open.
+
+On December 14, 2026, the separate [five-minute deployment](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) completed **“Silent Buyer Escrow Release - Five Minute On-chain Test”** with no buyer confirmation. An actual early release transaction failed as expected; the [release after expiry](https://genlayer-explorer.vercel.app/tx/0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65) finalized successfully, recording 0.00099 GEN seller credit and 0.00001 GEN fee from 0.001 GEN escrow. Deployment, exact timings, source hash, transaction links, and remaining verification limits are recorded in [information_needed.md](information_needed.md).
 
 ## Project structure
 
@@ -172,7 +191,9 @@ frontend/src/services/genlayer.js    Contract reads, writes, and receipt handlin
 frontend/src/styles/                 Shared design tokens and page styles
 frontend/scripts/                    Studionet demo and end-to-end wallet flows
 deploy.cmd                           Studionet deployment command
+deploy-5m-test.cmd                   Separate five-minute test deployment
 gltest.config.yaml                   Local contract-test configuration
+information_needed.md                Steward request, implementation, and proof log
 ~~~
 
 ## Limits and safety

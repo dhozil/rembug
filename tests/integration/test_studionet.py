@@ -28,7 +28,7 @@ from gltest.contracts.contract import Contract
 
 GEN = 10**18
 
-DEFAULT_ADDRESS = "0x75813B9e20Bf04E11e7C64289A4C8E57Ab45Df23"
+DEFAULT_ADDRESS = "0x59F76546569a9E8F8e9390222837c329c3210716"
 
 
 @pytest.fixture(scope="module")
@@ -76,6 +76,7 @@ def test_recent_deals_expose_accounting(rembug):
 def test_happy_path_settles_onchain(rembug):
     price = 1 * GEN
 
+    client_reference = "studionet-integration-happy-path"
     created = rembug.create_deal(
         args=[
             "White sneakers",
@@ -83,11 +84,14 @@ def test_happy_path_settles_onchain(rembug):
             "https://example.com/listing/sneakers-42",
             str(price),
             3,
+            client_reference,
         ]
     ).transact()
     assert tx_execution_succeeded(created)
 
-    deal_id = rembug.get_recent(args=[1]).call()[0]["id"]
+    deal_id = rembug.get_deal_id_by_reference(
+        args=[str(get_default_account().address), client_reference]
+    ).call()
     assert rembug.get_deal(args=[deal_id]).call()["status"] == "draft"
 
     funded = rembug.fund_deal(args=[deal_id]).transact(value=price)

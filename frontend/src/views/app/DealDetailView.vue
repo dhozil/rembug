@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { ArrowRight, Info, Loader2 } from "lucide-vue-next";
 import { read, write, wallet, readableError } from "../../services/genlayer";
@@ -90,11 +90,17 @@ const nextStep = computed(() => {
         ? { label: "Ship, then mark it shipped", mine: true, detail: `Aim to ship by ${fmtDate(d.ship_by)}. The contract already holds ${fmtGen(d.price)}.` }
         : { label: "Waiting for the seller to ship", detail: `The seller is expected to ship by ${fmtDate(d.ship_by)}. If they miss it, the claim window protects you.` };
     case "shipped":
-      return role.value === "buyer"
-        ? claimWindowClosed.value
-          ? { label: "The claim window has closed", detail: "You can still release the funds, or leave them for the seller to withdraw." }
-          : { label: "Check the goods, then confirm", mine: true, detail: `Confirming releases the money to the seller. You have ${countdown(claimDeadline.value)} left to open a dispute instead.` }
-        : { label: "Waiting for the buyer to confirm", detail: `The buyer has ${countdown(claimDeadline.value)} to confirm or dispute. After that the money is yours.` };
+      if (role.value === "buyer") {
+        return claimWindowClosed.value
+          ? { label: "The claim window has closed", detail: "The seller can now release the payout. You may still confirm receipt." }
+          : { label: "Check the goods, then confirm", mine: true, detail: "Confirming releases the money to the seller. You have " + countdown(claimDeadline.value) + " left to open a dispute instead." };
+      }
+      if (role.value === "seller") {
+        return claimWindowClosed.value
+          ? { label: "Ready to release the seller payout", mine: true, detail: "The buyer did not open a claim during the 14-day window. You can now complete the guarded release." }
+          : { label: "Waiting for the buyer to confirm", detail: "The buyer has " + countdown(claimDeadline.value) + " to confirm or dispute. If they stay silent, you can release the payout when the window closes." };
+      }
+      return { label: "Waiting for the buyer to confirm", detail: "The buyer has " + countdown(claimDeadline.value) + " to confirm or dispute. The seller can release after the claim window." };
     case "completed":
       return { label: "Deal closed", detail: role.value === "seller" ? "The money is in your contract balance. Withdraw it from the wallet menu, or on this page." : "The funds released to the seller. Nothing further is owed by either side." };
     case "claimed":
@@ -154,6 +160,13 @@ const ship = () =>
 
 const confirm = () => act("confirm", () => write("confirm_receipt", [deal.value.id]), "Funds released to the seller.");
 
+const releaseAfterClaimWindow = () =>
+  act(
+    "release",
+    () => write("release_after_claim_window", [deal.value.id]),
+    "The claim window closed without a dispute. The seller payout is credited."
+  );
+
 const claim = () =>
   act("claim", () => {
     if (claimReason.value.trim().length < 15) {
@@ -194,7 +207,15 @@ const withdraw = () =>
 
 const creditValue = computed(() => BigInt(credit.value || 0));
 
-onMounted(load);
+let clockInterval;
+onMounted(() => {
+  now.value = Math.floor(Date.now() / 1000);
+  clockInterval = window.setInterval(() => {
+    now.value = Math.floor(Date.now() / 1000);
+  }, 1000);
+  load();
+});
+onUnmounted(() => window.clearInterval(clockInterval));
 watch(() => route.params.id, load);
 watch(
   () => wallet.address,
@@ -274,6 +295,13 @@ watch(
             <button class="btn btn-primary" :disabled="busy === 'confirm'" @click="confirm">
               {{ busy === "confirm" ? "Releasing…" : "Goods received, release funds" }}
             </button>
+          </template>
+
+          <template v-if="deal.status === 'shipped' && role === 'seller' && claimWindowClosed">
+            <button class="btn btn-primary" :disabled="busy === 'release'" @click="releaseAfterClaimWindow">
+              {{ busy === "release" ? "Releasing…" : "Release seller payout" }}
+            </button>
+            <span class="small">The contract checks that the deal is still shipped, undisputed, and past the full 14-day claim window.</span>
           </template>
 
           <!-- claimed: anyone may trigger the verdict -->

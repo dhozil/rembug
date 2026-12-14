@@ -1,0 +1,149 @@
+# Steward request and verification record
+
+## Request
+
+The steward asked Rembug to prevent a silent buyer from leaving shipped escrow locked forever; remove or correct buyer-created deals; identify the exact deal created by a transaction instead of reading the newest global deal; base the shipping deadline on funding and give the adjudicator the deadline, shipment time, and assessment time; and reserve assessment image capacity for both parties. The steward also requested links to the corrected contract and application source.
+
+Original request:
+
+> Please add and connect a guarded release of shipped, undisputed escrow after the claim window so a silent buyer cannot lock the funds, and either correct buyer-created deals to identify the actual seller or remove that unsupported flow. Recover the newly created deal's own ID instead of using global get_recent(1), and make the shipping deadline match the funding-relative promise while passing the deadline, shipment time and assessment time into adjudication. Also prevent one party's images from consuming the entire assessment budget and excluding the other's eligible evidence; link the corrected contract and application source covering these cases.
+
+## Implemented fixes
+
+1. **Guarded release for shipped, undisputed escrow.** `release_after_claim_window(deal_id)` is permissionless, but only accepts a deal still in `shipped` state with a recorded shipment and a claim window that has elapsed. It uses the same seller payout, fee accounting, reputation, and settlement path as buyer confirmation. A claim changes status and makes this release unavailable. The deal page shows the seller a release action only after the window closes; the contract repeats every guard on-chain. The current source accepts a constructor claim window from 300 to 1,209,600 seconds. The main application remains on its 14-day deployment; a separate 300-second deployment exercises the real expiry path without advancing time. Release requires a transaction and records withdrawable credits.
+
+2. **Seller-only deal creation.** The buyer-side create form and its unsupported copy were removed. The contract records the transaction sender as seller and leaves buyer unset until another wallet funds the deal. Only that seller can mark it shipped, and the seller cannot fund their own deal.
+
+3. **Exact deal ID recovery.** Each create request supplies a unique client reference. The contract stores a seller-scoped reference-to-deal-ID mapping and exposes `get_deal_id_by_reference`. The app waits for the finalized create transaction, then reads that mapping. A failed read can be retried with the same reference without creating a second deal. The happy-path script uses the same lookup.
+
+4. **Funding-relative shipping promise and assessment times.** The contract stores `ship_within_days`; funding records `funded_at` and sets `ship_by = funded_at + ship_within_days × 86,400`. Initial and appeal adjudication receive `ship_by`, `shipped_at`, and one captured `assessment_at`; the prompt includes all three. The verdict timestamp and appeal deadline use that same assessment time.
+
+5. **Balanced image evidence.** The assessor's two-image budget selects at most one eligible image from the buyer and one from the seller, while retaining both parties' written evidence in the prompt. An image from one side cannot take both image slots.
+
+## Source links
+
+The corrected contract, application, tests, and this verification record are published together in the repository at these source locations. The separate five-minute deployment's source was also compared directly with the local contract, as recorded below.
+
+- [Corrected GenLayer contract](https://github.com/dhozil/rembug/blob/main/contracts/rembug.py)
+- [Seller-only create form and reference-based ID recovery](https://github.com/dhozil/rembug/blob/main/frontend/src/views/app/NewDealView.vue)
+- [Seller's guarded release action](https://github.com/dhozil/rembug/blob/main/frontend/src/views/app/DealDetailView.vue)
+- [Contract regression tests](https://github.com/dhozil/rembug/blob/main/tests/test_rembug.py)
+- [Studionet wallet-flow test](https://github.com/dhozil/rembug/blob/main/frontend/scripts/e2e-happy-path.mjs)
+
+## On-chain deployment and evidence
+
+The corrected contract is deployed on **GenLayer Studionet**, chain ID `61999`.
+
+- Contract: [0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716)
+- Deployment transaction: [0x0446f9ab5207afeee1ce7181167e418a5a8911dc2211ad08c9a288f4de440a7b](https://genlayer-explorer.vercel.app/tx/0x0446f9ab5207afeee1ce7181167e418a5a8911dc2211ad08c9a288f4de440a7b)
+- The finalized deployment receipt returned empty `stdout` and `stderr`. The live schema contains `release_after_claim_window`, `get_deal_id_by_reference`, and the six-argument `create_deal` with `client_reference`.
+- A read of `get_stats` returned zero deals immediately after deployment; the contract was active and had no pre-existing escrow state.
+
+### Finalized happy path — D1
+
+The English-titled test deal **“Handwoven Indigo Tote Bag — Finalization Test”** completed on Studionet. Its create transaction reference resolves to `D1` through `get_deal_id_by_reference`; the detail read returns the same seller and buyer, funding timestamp, funding-relative shipping deadline, and completed payout.
+
+| Operation | Finalized transaction |
+| --- | --- |
+| Create D1 | `0x2c55e156b41eb4ad7c2f1cac1f5f62435606815d809f5daee067c8c6be8c3383` |
+| Fund escrow | `0x703f900506c7342b4a317aa94996e32d027167e3638437c19394832504aed13e` |
+| Mark shipped | `0x9d5a55765a9254ddcb68734c5c9845e3f735630e4483be87adc733bd3927c845` |
+| Confirm and release payout | `0x85ccb4f184e60cb2cb1e80c67b998bf7a7e82114d0c238fdfed1259b8ce50185` |
+
+The create reference was `e2e-e21576ee-d1fc-41ae-9ec7-1a0cc9bb1ab7`; the on-chain lookup returned `D1`. The funded deadline is exactly two days after `funded_at` (`1797210299 → 1797383099`). Final state: `completed`, price `10000000000000000` wei, seller credit `9900000000000000` wei, fee `100000000000000` wei.
+
+### Early-release guard — D2
+
+The English-titled **“Silent Buyer Guard — Finalization Test”** reached `shipped`. Studionet's transaction-fee simulation called `release_after_claim_window(D2)` before the claim deadline and returned the contract error `[EXPECTED] buyer claim window is still open`; the simulator did not submit a release transaction. Buyer confirmation then completed the deal normally.
+
+| Operation | Finalized transaction |
+| --- | --- |
+| Create D2 | `0x87a3081e1d7870e846ecc84c54edcf614766ceda5b6a1d3e3fd15e64432330a4` |
+| Fund escrow | `0x2a63a912fa48cecfb58d0069618aa34cffb25e44d4a33589cc8bbf382cf918dc` |
+| Mark shipped | `0x6ce794bfa9d4091514995c34bdc606a9b73d05a65dba276a5a6f936f38157375` |
+| Confirm and release payout | `0xf007e509998e90e42438bebedfa4c2d7bde1387552663946fc84ee12284f33b8` |
+
+### Five-minute silent-buyer release — separate deployment, D1
+
+**Verified on December 14, 2026 at 03:11:10 UTC (10:11:10 WIB).** This is a real Studionet escrow with a real 300-second wait after shipment. The main application's address and 14-day window were unchanged. Deal IDs belong to each contract; this deployment's `D1` is distinct from the earlier main-deployment `D1`.
+
+A separate source read of the main deployment confirmed its fixed `CLAIM_WINDOW_SECONDS = 14 * 24 * 3600`. That older deployment does not expose the new `claim_window_seconds` stats field; the 300-second deployment does.
+
+Final review also read the main deployment's source and confirmed the guarded release, seller-scoped reference lookup, unset buyer at creation, funding-relative deadline, balanced image selector, and captured assessment/shipment times. Its fixed-window source differs from the current configurable-window source.
+
+| Field | Value |
+| --- | --- |
+| Test contract | [0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) |
+| Deployment | [0xdaed1858dea89a344ac884f45f66a896bf102d3003f24ae9a6f3887f1d6c988b](https://genlayer-explorer.vercel.app/tx/0xdaed1858dea89a344ac884f45f66a896bf102d3003f24ae9a6f3887f1d6c988b) |
+| Constructor | `fee_bps=100`, `claim_window_seconds=300` |
+| Deal ID | `D1`, recovered with `get_deal_id_by_reference(seller, reference)` |
+| English title | Silent Buyer Escrow Release - Five Minute On-chain Test |
+| Client reference | `silent-buyer-5m-7b93e060-8225-431d-878c-227ee6d7e199` |
+| Seller | `0x646454E139609564ae2bbDA7762bB4ADaA01B467` |
+| Buyer / treasury | `0x3958A649b41cd7C8561F4233cC0F5b0469Bc98E0` |
+| Escrow price | `1000000000000000` wei / 0.001 GEN |
+
+The seller and buyer are different wallets. The buyer funded escrow and then submitted no claim or receipt confirmation. The seller submitted both release attempts.
+
+| Operation | Transaction | Finalized execution result |
+| --- | --- | --- |
+| Create | [0x8001cf64e5db151a5935f5cc8c812e9ddb7a6214bd5880bebfee3f28021df14b](https://genlayer-explorer.vercel.app/tx/0x8001cf64e5db151a5935f5cc8c812e9ddb7a6214bd5880bebfee3f28021df14b) | Success |
+| Fund | [0x24d9ff6f0937abe4cfe21b472a048fb49c597814f8faecd1ca779084a54f6a04](https://genlayer-explorer.vercel.app/tx/0x24d9ff6f0937abe4cfe21b472a048fb49c597814f8faecd1ca779084a54f6a04) | Success |
+| Mark shipped | [0x947cbdf97f6ddcfa83265bf95e55f058a51c087c158e1aa61a46b3bb694509e4](https://genlayer-explorer.vercel.app/tx/0x947cbdf97f6ddcfa83265bf95e55f058a51c087c158e1aa61a46b3bb694509e4) | Success |
+| Release before deadline | [0x8ba6cfaa33a852445139b56848e2d8343e4db8b981e881a73c0a4c3038ce8345](https://genlayer-explorer.vercel.app/tx/0x8ba6cfaa33a852445139b56848e2d8343e4db8b981e881a73c0a4c3038ce8345) | Failed as expected: `[EXPECTED] buyer claim window is still open` |
+| Release after deadline | [0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65](https://genlayer-explorer.vercel.app/tx/0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65) | Success; deal completed without buyer confirmation |
+
+The early rejection above is an actual submitted, finalized transaction, beyond the earlier D2 simulation. Its failed execution left the deal `shipped`. Both successful and failed executions can have a finalized lifecycle; the execution result was checked separately.
+
+| Timing evidence | Unix seconds | UTC on December 14, 2026 |
+| --- | --- | --- |
+| `funded_at` | `1797217405` | 03:03:25 |
+| `shipped_at` | `1797217454` | 03:04:14 |
+| Claim deadline: `shipped_at + 300` | `1797217754` | 03:09:14 |
+| Successful release transaction `created_at` | `1797217760` (whole seconds) | 03:09:20.645599 |
+
+The shipping promise was two days: `ship_by=1797390205`, exactly `funded_at + 2 × 86400`, or December 16, 2026 at 03:03:25 UTC. The release transaction was created after the real claim deadline and subsequently finalized with successful execution. `get_deal` does not expose the internal `settled_at` field; the table reports the receipt's `created_at`, not a fabricated settlement timestamp.
+
+Final reads confirmed:
+
+- `get_deal('D1')`: `status='completed'`, `claimed_at=0`, `payout_buyer='0'`.
+- Seller payout and `get_credit(seller)`: `990000000000000` wei / **0.00099 GEN**, up from zero.
+- Fee and `get_credit(treasury)`: `10000000000000` wei / **0.00001 GEN**, up from zero.
+- Seller payout + fee = the exact escrow price; `get_stats().settled='1000000000000000'`.
+- `get_stats().claim_window_seconds=300`; the seller-scoped reference still returns `D1`.
+
+These are withdrawable contract credits. This test did not withdraw them to wallet balances.
+
+#### Deployed-source verification
+
+At `2026-12-14T03:11:09.841Z`, `getContractCode(testAddress)` returned source identical byte-for-byte to local `contracts/rembug.py`. Both UTF-8 SHA-256 hashes were:
+
+~~~text
+ab8e12ead85b7bc4904f330176a045b5880fa1dd0a872d4d4ac5dccba7ef04ae
+~~~
+
+This match applies to the separate five-minute deployment. It does not assert that the older main deployment or unpublished GitHub source has the same bytes. No clock override or time-bypass method was used.
+
+#### Recheck the result
+
+Select Studionet (chain ID `61999`) and the test contract above. Read `get_stats`, `get_deal('D1')`, `get_deal_id_by_reference(seller, reference)`, and `get_credit` for each party listed above. Compare with the expected values and inspect the linked release receipts for their execution results. Creating a new test uses `deploy-5m-test.cmd`; the main deployment script continues to use 1,209,600 seconds. A new run requires distinct seller and buyer wallets, real escrow funding, a shipment record, and waiting past that shipment's own deadline.
+
+## Validation and remaining on-chain proof
+
+- `genvm-lint check contracts/rembug.py` passed: three lint checks and SDK validation passed, with 20 contract methods (7 view, 13 write). The Windows console rerun used `PYTHONIOENCODING=utf-8`.
+- The full direct-mode suite passed: **20 passed, 1 warning in 1.03s**. This includes the five-minute deadline boundary, buyer claim at the deadline, disputed-release rejection, funding-relative shipping, settlement accounting, and balanced image selection.
+- The suite ran in an isolated Python 3.12 environment with repository-pinned `genlayer-test 0.27.3` and `genlayer-py 0.9.0`. Its old SDK download URL returned 404, so an in-process resolver reused the existing `genvm-universal-v0.2.16.tar.xz` cache matching the contract header. Repository requirements and global packages were unchanged. The single warning was pytest's assertion-rewrite warning from pre-importing the runner. The earlier global-runner incompatibility therefore no longer prevents local validation.
+- The main-deployment wallet flow passed twice. The separate five-minute run additionally proves an actual early-release rejection and a successful expired-window release with exact payout credits.
+- `npm run build`, `node --check` for both wallet-flow scripts, and `git diff --check` passed. Vite reports its existing large-chunk advisory for the Three.js and GenLayer bundles.
+
+| Steward case | Evidence now available | Remaining proof |
+| --- | --- | --- |
+| Silent buyer cannot lock shipped, undisputed escrow | Actual early rejection and successful release after 300 real seconds; exact credits; deployed-source match | The main application's full 14-day wait has not been exercised |
+| Correct seller / unsupported buyer-created flow removed | Seller-only app flow and sender-as-seller source; distinct live seller and funder | No separate live adversarial transaction for every authorization guard |
+| Recover the newly created deal's own ID | Seller-scoped reference lookup verified in the main and five-minute deployments | Concurrent independent creates were not stress-tested live |
+| Funding-relative deadline and all assessment times | Exact live funding-relative arithmetic; source passes `ship_by`, `shipped_at`, `assessment_at` into initial and appeal adjudication | Real disputed assessment with these timings has not been executed in this run |
+| Both parties retain image capacity | One-slot-per-party selector in deployed source; direct regression test passes | No real validator adjudication with both parties' images in this run |
+
+Final frontend review additionally corrected the mounted page's clock so release eligibility updates as the deadline passes. Create recovery captures the creating seller and submitted transaction hash, waits for that same transaction after a polling error, and retries its reference lookup. Finalized receipts are checked with SDK `isSuccessful`; failed or missing execution results are rejected. Recovery is held in component memory and does not persist across a page reload.
+
+All five requested code fixes are implemented. The five-minute run closes the positive silent-buyer release proof gap. It does not establish live coverage of every dispute, image, appeal, or authorization scenario. GitHub publication provides the corrected application source; the live Vercel application still requires a successful deployment of that revision.

@@ -8,9 +8,9 @@ import { join } from "node:path";
 import { createAccount, createClient, isSuccessful } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
 
-const ADDRESS = process.env.REMBUG_ADDRESS || "0x75813B9e20Bf04E11e7C64289A4C8E57Ab45Df23";
+const ADDRESS = process.env.REMBUG_ADDRESS || "0x59F76546569a9E8F8e9390222837c329c3210716";
 const DEAL_ID = process.env.REMBUG_DEAL?.trim() || "";
-const TEST_TITLE = "Handwoven Indigo Tote Bag — Finalization Test";
+const TEST_TITLE = process.env.REMBUG_TEST_TITLE?.trim() || "Handwoven Indigo Tote Bag â€” Finalization Test";
 const TEST_DESCRIPTION =
   "Handwoven cotton tote bag in deep indigo. One adjustable strap, reinforced seams, and a brass-tone interior clasp. New and unused; ships from Leeds within two working days.";
 const TEST_LISTING = "https://example.test/listing/indigo-tote-finalization";
@@ -60,8 +60,42 @@ async function send(client, functionName, args = [], value = 0n) {
   if (!isSuccessful(receipt)) {
     throw new Error(`${functionName} failed: ${JSON.stringify(receipt?.consensus_data, null, 2)}`);
   }
-  console.log(`  ${functionName} finalized  ${hash.slice(0, 12)}…`);
+  console.log("  " + functionName + " finalized  " + hash);
   return receipt;
+}
+
+async function assertEarlyReleaseIsBlocked(client, dealId) {
+  const functionName = "release_after_claim_window";
+  const args = [dealId];
+  let fees;
+  try {
+    fees = await client.estimateTransactionFeesForWrite({
+      address: ADDRESS,
+      functionName,
+      args,
+      value: 0n,
+    });
+  } catch (error) {
+    const result = error?.cause?.data?.receipt?.result;
+    const reason = typeof result === "string" ? Buffer.from(result, "base64").toString("utf8") : "";
+    if (reason.includes("buyer claim window is still open")) {
+      console.log("  release guard rejected early call during Studionet fee simulation");
+      return;
+    }
+    throw error;
+  }
+  const hash = await client.writeContract({ address: ADDRESS, functionName, args, value: 0n, fees });
+  const receipt = await client.waitForTransactionReceipt({
+    hash,
+    waitUntil: "finalized",
+    interval: 4000,
+    retries: 120,
+  });
+  const receiptText = JSON.stringify(receipt).toLowerCase();
+  if (isSuccessful(receipt) || !receiptText.includes("buyer claim window is still open")) {
+    throw new Error("The on-chain release did not fail with the expected open-claim-window guard.");
+  }
+  console.log("  release guard rejected early call  " + hash);
 }
 
 const read = (client, functionName, args = []) =>
@@ -89,24 +123,18 @@ if (!activeDealId) {
     console.log(`resuming English finalization test ${activeDealId}`);
   } else {
     console.log(`creating English test deal: ${TEST_TITLE}`);
+    const clientReference = "e2e-" + crypto.randomUUID();
     await send(sellerClient, "create_deal", [
       TEST_TITLE,
       TEST_DESCRIPTION,
       TEST_LISTING,
       TEST_PRICE,
       2,
+      clientReference,
     ]);
 
-    const created = await read(sellerClient, "get_recent", [100]);
-    const match = created.find(
-      (row) =>
-        row.title === TEST_TITLE &&
-        row.seller?.toLowerCase() === seller.address.toLowerCase()
-    );
-    if (!match) {
-      throw new Error(`Could not find the newly finalized test deal: ${TEST_TITLE}`);
-    }
-    activeDealId = match.id;
+    activeDealId = await read(sellerClient, "get_deal_id_by_reference", [seller.address, clientReference]);
+    if (!activeDealId) throw new Error("Could not recover the deal ID from its transaction reference.");
   }
 }
 
@@ -119,21 +147,22 @@ const initialBuyerProfile = await read(buyerClient, "get_profile", [buyer.addres
 console.log(`state  ${deal.status}  price ${deal.price} wei`);
 
 if (deal.status === "draft") {
-  console.log("funding escrow as buyer…");
+  console.log("funding escrow as buyerâ€¦");
   await send(buyerClient, "fund_deal", [activeDealId], BigInt(deal.price));
   deal = await read(sellerClient, "get_deal", [activeDealId]);
   if (deal.status !== "funded") throw new Error(`expected funded; got ${deal.status}`);
 }
 
 if (deal.status === "funded") {
-  console.log("marking shipped as seller…");
+  console.log("marking shipped as sellerâ€¦");
   await send(sellerClient, "mark_shipped", [activeDealId, "TRACKING DEMO-001"]);
   deal = await read(sellerClient, "get_deal", [activeDealId]);
   if (deal.status !== "shipped") throw new Error(`expected shipped; got ${deal.status}`);
 }
 
 if (deal.status === "shipped") {
-  console.log("confirming receipt as buyer…");
+  await assertEarlyReleaseIsBlocked(buyerClient, activeDealId);
+  console.log("confirming receipt as buyerâ€¦");
   await send(buyerClient, "confirm_receipt", [activeDealId]);
   deal = await read(sellerClient, "get_deal", [activeDealId]);
 }

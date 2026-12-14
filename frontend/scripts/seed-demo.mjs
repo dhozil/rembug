@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { createAccount, createClient, isSuccessful } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
 
-const ADDRESS = process.env.REMBUG_ADDRESS || "0x75813B9e20Bf04E11e7C64289A4C8E57Ab45Df23";
+const ADDRESS = process.env.REMBUG_ADDRESS || "0x59F76546569a9E8F8e9390222837c329c3210716";
 const WALLET_DIR = process.env.REMBUG_WALLET_DIR?.trim();
 const GEN = 10n ** 18n;
 
@@ -84,13 +84,14 @@ const missing = Number(stats.deals) === 0 ? drafts : [];
 if (!missing.length) {
   console.log("nothing to seed");
 } else {
-  for (const deal of missing) {
+  for (const [index, deal] of missing.entries()) {
     await send("create_deal", [
       deal.title,
       deal.description,
       deal.listing_url,
       deal.price,
       deal.ship_within_days,
+      "seed-demo-" + index + "-" + Date.now(),
     ]);
   }
 }

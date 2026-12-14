@@ -35,6 +35,13 @@
       "rotations": ["3"],
       "appealRounds": "0"
     },
+    "release_after_claim_window": {
+      "leaderTimeunitsAllocation": "100",
+      "validatorTimeunitsAllocation": "200",
+      "executionBudgetPerRound": "94353600000000",
+      "rotations": ["3"],
+      "appealRounds": "0"
+    },
     "open_claim": {
       "leaderTimeunitsAllocation": "100",
       "validatorTimeunitsAllocation": "200",
