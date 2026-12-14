@@ -14,10 +14,10 @@ All four deployments are on GenLayer Studionet (chain ID `61999`). Deal numbers 
 
 | Deployment and explorer | Claim window | Tests and evidence |
 | --- | --- | --- |
-| [Original app · 0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716) | 14 days | [D1 buyer confirmation and payout](#finalized-happy-path--d1), D2 simulated early rejection followed by confirmation |
-| [Earlier test · 0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) | 5 minutes | D1 silent buyer, [D2 disputed escrow and URL evidence](#live-dispute-proof--d2), D3–D4 reference isolation |
-| [Photo app · 0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://genlayer-explorer.vercel.app/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) | 14 days | [D1 direct photo adjudication](#direct-photo-proof), one PNG from each party |
-| [Isolated photo test · 0x72668A384CB9441231E1C36473a4D06c9B1F17c0](https://genlayer-explorer.vercel.app/address/0x72668A384CB9441231E1C36473a4D06c9B1F17c0) | 5 minutes | [D1 three buyer photos before the seller, D2 silent buyer, D3 independent seller](#isolated-photo-contract-tests) |
+| [Original app · 0x59F76546569a9E8F8e9390222837c329c3210716](https://explorer-studio.genlayer.com/address/0x59F76546569a9E8F8e9390222837c329c3210716) | 14 days | [D1 buyer confirmation and payout](#finalized-happy-path--d1), D2 simulated early rejection followed by confirmation |
+| [Earlier test · 0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://explorer-studio.genlayer.com/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) | 5 minutes | D1 silent buyer, [D2 disputed escrow and URL evidence](#live-dispute-proof--d2), D3–D4 reference isolation |
+| [Photo app · 0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://explorer-studio.genlayer.com/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) | 14 days | [D1 direct photo adjudication](#direct-photo-proof), one PNG from each party |
+| [Isolated photo test · 0x72668A384CB9441231E1C36473a4D06c9B1F17c0](https://explorer-studio.genlayer.com/address/0x72668A384CB9441231E1C36473a4D06c9B1F17c0) | 5 minutes | [D1 three buyer photos before the seller, D2 silent buyer, D3 independent seller](#isolated-photo-contract-tests) |
 
 The [app address selection](frontend/src/services/genlayer.js) is unchanged. Neither five-minute deployment was added to the app.
 
@@ -50,8 +50,8 @@ The corrected contract, application, tests, and this verification record are pub
 
 The corrected contract is deployed on **GenLayer Studionet**, chain ID `61999`.
 
-- Contract: [0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716)
-- Deployment transaction: [0x0446f9ab5207afeee1ce7181167e418a5a8911dc2211ad08c9a288f4de440a7b](https://genlayer-explorer.vercel.app/tx/0x0446f9ab5207afeee1ce7181167e418a5a8911dc2211ad08c9a288f4de440a7b)
+- Contract: [0x59F76546569a9E8F8e9390222837c329c3210716](https://explorer-studio.genlayer.com/address/0x59F76546569a9E8F8e9390222837c329c3210716)
+- Deployment transaction: [0x0446f9ab5207afeee1ce7181167e418a5a8911dc2211ad08c9a288f4de440a7b](https://explorer-studio.genlayer.com/tx/0x0446f9ab5207afeee1ce7181167e418a5a8911dc2211ad08c9a288f4de440a7b)
 - The finalized deployment receipt returned empty `stdout` and `stderr`. The live schema contains `release_after_claim_window`, `get_deal_id_by_reference`, and the six-argument `create_deal` with `client_reference`.
 - A read of `get_stats` returned zero deals immediately after deployment; the contract was active and had no pre-existing escrow state.
 
@@ -89,8 +89,8 @@ Final review also read the main deployment's source and confirmed the guarded re
 
 | Field | Value |
 | --- | --- |
-| Test contract | [0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) |
-| Deployment | [0xdaed1858dea89a344ac884f45f66a896bf102d3003f24ae9a6f3887f1d6c988b](https://genlayer-explorer.vercel.app/tx/0xdaed1858dea89a344ac884f45f66a896bf102d3003f24ae9a6f3887f1d6c988b) |
+| Test contract | [0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://explorer-studio.genlayer.com/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) |
+| Deployment | [0xdaed1858dea89a344ac884f45f66a896bf102d3003f24ae9a6f3887f1d6c988b](https://explorer-studio.genlayer.com/tx/0xdaed1858dea89a344ac884f45f66a896bf102d3003f24ae9a6f3887f1d6c988b) |
 | Constructor | `fee_bps=100`, `claim_window_seconds=300` |
 | Deal ID | `D1`, recovered with `get_deal_id_by_reference(seller, reference)` |
 | English title | Silent Buyer Escrow Release - Five Minute On-chain Test |
@@ -103,11 +103,11 @@ The seller and buyer are different wallets. The buyer funded escrow and then sub
 
 | Operation | Transaction | Finalized execution result |
 | --- | --- | --- |
-| Create | [0x8001cf64e5db151a5935f5cc8c812e9ddb7a6214bd5880bebfee3f28021df14b](https://genlayer-explorer.vercel.app/tx/0x8001cf64e5db151a5935f5cc8c812e9ddb7a6214bd5880bebfee3f28021df14b) | Success |
-| Fund | [0x24d9ff6f0937abe4cfe21b472a048fb49c597814f8faecd1ca779084a54f6a04](https://genlayer-explorer.vercel.app/tx/0x24d9ff6f0937abe4cfe21b472a048fb49c597814f8faecd1ca779084a54f6a04) | Success |
-| Mark shipped | [0x947cbdf97f6ddcfa83265bf95e55f058a51c087c158e1aa61a46b3bb694509e4](https://genlayer-explorer.vercel.app/tx/0x947cbdf97f6ddcfa83265bf95e55f058a51c087c158e1aa61a46b3bb694509e4) | Success |
-| Release before deadline | [0x8ba6cfaa33a852445139b56848e2d8343e4db8b981e881a73c0a4c3038ce8345](https://genlayer-explorer.vercel.app/tx/0x8ba6cfaa33a852445139b56848e2d8343e4db8b981e881a73c0a4c3038ce8345) | Failed as expected: `[EXPECTED] buyer claim window is still open` |
-| Release after deadline | [0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65](https://genlayer-explorer.vercel.app/tx/0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65) | Success; deal completed without buyer confirmation |
+| Create | [0x8001cf64e5db151a5935f5cc8c812e9ddb7a6214bd5880bebfee3f28021df14b](https://explorer-studio.genlayer.com/tx/0x8001cf64e5db151a5935f5cc8c812e9ddb7a6214bd5880bebfee3f28021df14b) | Success |
+| Fund | [0x24d9ff6f0937abe4cfe21b472a048fb49c597814f8faecd1ca779084a54f6a04](https://explorer-studio.genlayer.com/tx/0x24d9ff6f0937abe4cfe21b472a048fb49c597814f8faecd1ca779084a54f6a04) | Success |
+| Mark shipped | [0x947cbdf97f6ddcfa83265bf95e55f058a51c087c158e1aa61a46b3bb694509e4](https://explorer-studio.genlayer.com/tx/0x947cbdf97f6ddcfa83265bf95e55f058a51c087c158e1aa61a46b3bb694509e4) | Success |
+| Release before deadline | [0x8ba6cfaa33a852445139b56848e2d8343e4db8b981e881a73c0a4c3038ce8345](https://explorer-studio.genlayer.com/tx/0x8ba6cfaa33a852445139b56848e2d8343e4db8b981e881a73c0a4c3038ce8345) | Failed as expected: `[EXPECTED] buyer claim window is still open` |
+| Release after deadline | [0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65](https://explorer-studio.genlayer.com/tx/0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65) | Success; deal completed without buyer confirmation |
 
 The early rejection above is an actual submitted, finalized transaction, beyond the earlier D2 simulation. Its failed execution left the deal `shipped`. Both successful and failed executions can have a finalized lifecycle; the execution result was checked separately.
 
@@ -168,7 +168,7 @@ The same five-minute test deployment now contains a second, resolved deal for th
 
 | Field | Value |
 | --- | --- |
-| Contract | [0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) |
+| Contract | [0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://explorer-studio.genlayer.com/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) |
 | Deal | `D2` — `Balanced Evidence and Dispute Guards - On-chain Verification` |
 | Reference | `steward-image-proof-1e591733-a714-4cd3-8c81-3eee781d56b4` |
 | Claim recorded | `1797220262` / `2026-12-14T03:51:02Z` |
@@ -186,41 +186,41 @@ Public fixture checks at `2026-12-14T03:52:22Z` returned HTTP 200:
 
 | Preparation check | Finalized transaction | Result |
 | --- | --- | --- |
-| Create D2 | [0x7115b752cfd81b66e2775af4d80d70f34d422ea3103203fb75fc0917725f20cb](https://genlayer-explorer.vercel.app/tx/0x7115b752cfd81b66e2775af4d80d70f34d422ea3103203fb75fc0917725f20cb) | Success |
-| Seller funds own deal | [0xbdd08b8dc8136a952259ef29ec6a746e56fb5c4d000a1d13b3fbf0b454a1a4e0](https://genlayer-explorer.vercel.app/tx/0xbdd08b8dc8136a952259ef29ec6a746e56fb5c4d000a1d13b3fbf0b454a1a4e0) | Rejected: `seller cannot fund own deal` |
-| Fund D2 | [0xb51d56fc27a17a86eeeea91ba54bd35877e2bdb759c5a4f184602114c633bc70](https://genlayer-explorer.vercel.app/tx/0xb51d56fc27a17a86eeeea91ba54bd35877e2bdb759c5a4f184602114c633bc70) | Success |
-| Buyer marks shipped | [0x1393e2663ea0ecc005191047dd8b6eb4ca5ea2dafc8c1300cb3ffb48a105cc2b](https://genlayer-explorer.vercel.app/tx/0x1393e2663ea0ecc005191047dd8b6eb4ca5ea2dafc8c1300cb3ffb48a105cc2b) | Rejected: `only seller can mark shipped` |
-| Mark shipped | [0x373989eb1ded2c0754561192a91e46cdf1d9054454ace761f521cec9366df7c3](https://genlayer-explorer.vercel.app/tx/0x373989eb1ded2c0754561192a91e46cdf1d9054454ace761f521cec9366df7c3) | Success |
-| Open claim with buyer image | [0xffd648d8a03d9d3a63678acfce7de1d0f84f944033796febf074dc91cbe544c1](https://genlayer-explorer.vercel.app/tx/0xffd648d8a03d9d3a63678acfce7de1d0f84f944033796febf074dc91cbe544c1) | Success |
-| Buyer image 2 | [0x2a1c685b95d01377759761bd3ffb95f1aca5caf002b9842269adee494b3511c6](https://genlayer-explorer.vercel.app/tx/0x2a1c685b95d01377759761bd3ffb95f1aca5caf002b9842269adee494b3511c6) | Success |
-| Buyer image 3 | [0x95d9f873540bbd80df5b8997d3c6b9995806a6839ef9df6f091d13b107d0953e](https://genlayer-explorer.vercel.app/tx/0x95d9f873540bbd80df5b8997d3c6b9995806a6839ef9df6f091d13b107d0953e) | Success |
-| Buyer image 4 | [0xcffd9adce36477b8844aa79186788a61aa825740293dd7c519b12e94fd7afe4d](https://genlayer-explorer.vercel.app/tx/0xcffd9adce36477b8844aa79186788a61aa825740293dd7c519b12e94fd7afe4d) | Rejected: `this party has submitted enough evidence` |
-| Seller image | [0x27c6eb53c1f754f1e60208fc166a556b3b6870e06c35c0d06aeb79cbfb63b363](https://genlayer-explorer.vercel.app/tx/0x27c6eb53c1f754f1e60208fc166a556b3b6870e06c35c0d06aeb79cbfb63b363) | Success |
-| Release while disputed | [0xbe2a49c02b932e662117e3a1a33c66b051a66bf959f468612b9a6265f75cfe19](https://genlayer-explorer.vercel.app/tx/0xbe2a49c02b932e662117e3a1a33c66b051a66bf959f468612b9a6265f75cfe19) | Rejected: `release requires shipped, undisputed escrow` |
-| Resolve before seller response deadline | [0x3f5a3487b6e7cf083387ce8c40b9d037c7594b0c88f33d559416eba8a6aa87c0](https://genlayer-explorer.vercel.app/tx/0x3f5a3487b6e7cf083387ce8c40b9d037c7594b0c88f33d559416eba8a6aa87c0) | Rejected: `seller response window still open` |
+| Create D2 | [0x7115b752cfd81b66e2775af4d80d70f34d422ea3103203fb75fc0917725f20cb](https://explorer-studio.genlayer.com/tx/0x7115b752cfd81b66e2775af4d80d70f34d422ea3103203fb75fc0917725f20cb) | Success |
+| Seller funds own deal | [0xbdd08b8dc8136a952259ef29ec6a746e56fb5c4d000a1d13b3fbf0b454a1a4e0](https://explorer-studio.genlayer.com/tx/0xbdd08b8dc8136a952259ef29ec6a746e56fb5c4d000a1d13b3fbf0b454a1a4e0) | Rejected: `seller cannot fund own deal` |
+| Fund D2 | [0xb51d56fc27a17a86eeeea91ba54bd35877e2bdb759c5a4f184602114c633bc70](https://explorer-studio.genlayer.com/tx/0xb51d56fc27a17a86eeeea91ba54bd35877e2bdb759c5a4f184602114c633bc70) | Success |
+| Buyer marks shipped | [0x1393e2663ea0ecc005191047dd8b6eb4ca5ea2dafc8c1300cb3ffb48a105cc2b](https://explorer-studio.genlayer.com/tx/0x1393e2663ea0ecc005191047dd8b6eb4ca5ea2dafc8c1300cb3ffb48a105cc2b) | Rejected: `only seller can mark shipped` |
+| Mark shipped | [0x373989eb1ded2c0754561192a91e46cdf1d9054454ace761f521cec9366df7c3](https://explorer-studio.genlayer.com/tx/0x373989eb1ded2c0754561192a91e46cdf1d9054454ace761f521cec9366df7c3) | Success |
+| Open claim with buyer image | [0xffd648d8a03d9d3a63678acfce7de1d0f84f944033796febf074dc91cbe544c1](https://explorer-studio.genlayer.com/tx/0xffd648d8a03d9d3a63678acfce7de1d0f84f944033796febf074dc91cbe544c1) | Success |
+| Buyer image 2 | [0x2a1c685b95d01377759761bd3ffb95f1aca5caf002b9842269adee494b3511c6](https://explorer-studio.genlayer.com/tx/0x2a1c685b95d01377759761bd3ffb95f1aca5caf002b9842269adee494b3511c6) | Success |
+| Buyer image 3 | [0x95d9f873540bbd80df5b8997d3c6b9995806a6839ef9df6f091d13b107d0953e](https://explorer-studio.genlayer.com/tx/0x95d9f873540bbd80df5b8997d3c6b9995806a6839ef9df6f091d13b107d0953e) | Success |
+| Buyer image 4 | [0xcffd9adce36477b8844aa79186788a61aa825740293dd7c519b12e94fd7afe4d](https://explorer-studio.genlayer.com/tx/0xcffd9adce36477b8844aa79186788a61aa825740293dd7c519b12e94fd7afe4d) | Rejected: `this party has submitted enough evidence` |
+| Seller image | [0x27c6eb53c1f754f1e60208fc166a556b3b6870e06c35c0d06aeb79cbfb63b363](https://explorer-studio.genlayer.com/tx/0x27c6eb53c1f754f1e60208fc166a556b3b6870e06c35c0d06aeb79cbfb63b363) | Success |
+| Release while disputed | [0xbe2a49c02b932e662117e3a1a33c66b051a66bf959f468612b9a6265f75cfe19](https://explorer-studio.genlayer.com/tx/0xbe2a49c02b932e662117e3a1a33c66b051a66bf959f468612b9a6265f75cfe19) | Rejected: `release requires shipped, undisputed escrow` |
+| Resolve before seller response deadline | [0x3f5a3487b6e7cf083387ce8c40b9d037c7594b0c88f33d559416eba8a6aa87c0](https://explorer-studio.genlayer.com/tx/0x3f5a3487b6e7cf083387ce8c40b9d037c7594b0c88f33d559416eba8a6aa87c0) | Rejected: `seller response window still open` |
 
-An intervening seller create became `D3`; a different wallet reused the same client reference and became `D4`. The seller-scoped lookup still returned `D2`, the other wallet's lookup returned `D4`, and `get_recent(1)` returned `D4`. Reusing the original seller/reference was rejected by [0x0571a5c1c4afa75b7f1c08eaccbe4d4eeb104bb96fb6208d08dc47783421583d](https://genlayer-explorer.vercel.app/tx/0x0571a5c1c4afa75b7f1c08eaccbe4d4eeb104bb96fb6208d08dc47783421583d) with `client reference already used`.
+An intervening seller create became `D3`; a different wallet reused the same client reference and became `D4`. The seller-scoped lookup still returned `D2`, the other wallet's lookup returned `D4`, and `get_recent(1)` returned `D4`. Reusing the original seller/reference was rejected by [0x0571a5c1c4afa75b7f1c08eaccbe4d4eeb104bb96fb6208d08dc47783421583d](https://explorer-studio.genlayer.com/tx/0x0571a5c1c4afa75b7f1c08eaccbe4d4eeb104bb96fb6208d08dc47783421583d) with `client reference already used`.
 
-[Resolve D2](https://genlayer-explorer.vercel.app/tx/0x88b9273cced53970ff717ba0b3afaaa8840053ab463c1266d6aff54a1f76d591) finalized successfully. The last round recorded three AGREE, one DISAGREE and one IDLE. The contract recorded shipment at `1797220215` and assessed the dispute at `1797223894` (04:51:34 UTC), 32 seconds after the response deadline. The result was `resolved` with shared liability, a 5,000 bps refund and reasons `insufficient_evidence,not_as_described`. The appeal deadline was set to `1797483094` (December 17, 2026 at 04:51:34 UTC). Settlement requires a separate call.
+[Resolve D2](https://explorer-studio.genlayer.com/tx/0x88b9273cced53970ff717ba0b3afaaa8840053ab463c1266d6aff54a1f76d591) finalized successfully. The last round recorded three AGREE, one DISAGREE and one IDLE. The contract recorded shipment at `1797220215` and assessed the dispute at `1797223894` (04:51:34 UTC), 32 seconds after the response deadline. The result was `resolved` with shared liability, a 5,000 bps refund and reasons `insufficient_evidence,not_as_described`. The appeal deadline was set to `1797483094` (December 17, 2026 at 04:51:34 UTC). Settlement requires a separate call.
 
 The older contract did not record which remote downloads reached the model. The hosted RPC does not expose `gen_dbg_traceTransaction`.
 
 ### Direct photo proof
 
-[Photo contract 0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://genlayer-explorer.vercel.app/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) uses `100 1209600` (1% fee and 14 days). Its deployed code matches `contracts/rembug.py`, SHA-256 `424d11948dd4a4b5c71a89737c9fa2cf72a297d20a38c6890c0ef23978d3a83c`. [Open the photo docket](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) to inspect the synthetic trade **Direct Photo Evidence - Printed Card Dispute**.
+[Photo contract 0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://explorer-studio.genlayer.com/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) uses `100 1209600` (1% fee and 14 days). Its deployed code matches `contracts/rembug.py`, SHA-256 `424d11948dd4a4b5c71a89737c9fa2cf72a297d20a38c6890c0ef23978d3a83c`. [Open the photo docket](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) to inspect the synthetic trade **Direct Photo Evidence - Printed Card Dispute**.
 
 | Method | Finalized transaction | Execution |
 | --- | --- | --- |
-| Deploy | [0x3704c09d543eb1821587cf0de823450049c0ea0d7cfa0730dfbe99d97b710e93](https://genlayer-explorer.vercel.app/tx/0x3704c09d543eb1821587cf0de823450049c0ea0d7cfa0730dfbe99d97b710e93) | Success |
-| create | [0x4fc3e3e5bb5082785f600e93a177de7ec6dec9cdba107803c63cc24e4910ec70](https://genlayer-explorer.vercel.app/tx/0x4fc3e3e5bb5082785f600e93a177de7ec6dec9cdba107803c63cc24e4910ec70) | Success |
-| self_funding_rejected | [0xbdad513e15d56167b51a4fc2f4edce7e6069bb5c54c6c549592e51d12c2d618e](https://genlayer-explorer.vercel.app/tx/0xbdad513e15d56167b51a4fc2f4edce7e6069bb5c54c6c549592e51d12c2d618e) | [EXPECTED] seller cannot fund own deal |
-| fund | [0x3fac58ae5ed5ed9768435d1a7b47c8c7858fb2ee53c4ce56da6af19fadfaeeaf](https://genlayer-explorer.vercel.app/tx/0x3fac58ae5ed5ed9768435d1a7b47c8c7858fb2ee53c4ce56da6af19fadfaeeaf) | Success |
-| buyer_shipping_rejected | [0xc3a5d71503f69f5ca78c3c5948476ebca743dd2997088000b53cb978bf113a88](https://genlayer-explorer.vercel.app/tx/0xc3a5d71503f69f5ca78c3c5948476ebca743dd2997088000b53cb978bf113a88) | [EXPECTED] only seller can mark shipped |
-| ship | [0x6b0f148d71132f7019d056885067c4b34ea8ebc8ac8c135ddd976722289479f7](https://genlayer-explorer.vercel.app/tx/0x6b0f148d71132f7019d056885067c4b34ea8ebc8ac8c135ddd976722289479f7) | Success |
-| claim | [0x397e0e4709f5a0d42343410ee1d09f95fc58bd27d1a34480e4038a35fad3238a](https://genlayer-explorer.vercel.app/tx/0x397e0e4709f5a0d42343410ee1d09f95fc58bd27d1a34480e4038a35fad3238a) | Success |
-| buyer_photo | [0x2c6bec5688faedd0ffb79eb6bb6b3ac9871911838eef14e9203f9377290144f3](https://genlayer-explorer.vercel.app/tx/0x2c6bec5688faedd0ffb79eb6bb6b3ac9871911838eef14e9203f9377290144f3) | Success |
-| seller_photo | [0x1a73ff36145179ef3674dc2777e2447a3261a272fad1e695ae3df117a6d8607f](https://genlayer-explorer.vercel.app/tx/0x1a73ff36145179ef3674dc2777e2447a3261a272fad1e695ae3df117a6d8607f) | Success |
-| resolve | [0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d](https://genlayer-explorer.vercel.app/tx/0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d) | Success |
+| Deploy | [0x3704c09d543eb1821587cf0de823450049c0ea0d7cfa0730dfbe99d97b710e93](https://explorer-studio.genlayer.com/tx/0x3704c09d543eb1821587cf0de823450049c0ea0d7cfa0730dfbe99d97b710e93) | Success |
+| create | [0x4fc3e3e5bb5082785f600e93a177de7ec6dec9cdba107803c63cc24e4910ec70](https://explorer-studio.genlayer.com/tx/0x4fc3e3e5bb5082785f600e93a177de7ec6dec9cdba107803c63cc24e4910ec70) | Success |
+| self_funding_rejected | [0xbdad513e15d56167b51a4fc2f4edce7e6069bb5c54c6c549592e51d12c2d618e](https://explorer-studio.genlayer.com/tx/0xbdad513e15d56167b51a4fc2f4edce7e6069bb5c54c6c549592e51d12c2d618e) | [EXPECTED] seller cannot fund own deal |
+| fund | [0x3fac58ae5ed5ed9768435d1a7b47c8c7858fb2ee53c4ce56da6af19fadfaeeaf](https://explorer-studio.genlayer.com/tx/0x3fac58ae5ed5ed9768435d1a7b47c8c7858fb2ee53c4ce56da6af19fadfaeeaf) | Success |
+| buyer_shipping_rejected | [0xc3a5d71503f69f5ca78c3c5948476ebca743dd2997088000b53cb978bf113a88](https://explorer-studio.genlayer.com/tx/0xc3a5d71503f69f5ca78c3c5948476ebca743dd2997088000b53cb978bf113a88) | [EXPECTED] only seller can mark shipped |
+| ship | [0x6b0f148d71132f7019d056885067c4b34ea8ebc8ac8c135ddd976722289479f7](https://explorer-studio.genlayer.com/tx/0x6b0f148d71132f7019d056885067c4b34ea8ebc8ac8c135ddd976722289479f7) | Success |
+| claim | [0x397e0e4709f5a0d42343410ee1d09f95fc58bd27d1a34480e4038a35fad3238a](https://explorer-studio.genlayer.com/tx/0x397e0e4709f5a0d42343410ee1d09f95fc58bd27d1a34480e4038a35fad3238a) | Success |
+| buyer_photo | [0x2c6bec5688faedd0ffb79eb6bb6b3ac9871911838eef14e9203f9377290144f3](https://explorer-studio.genlayer.com/tx/0x2c6bec5688faedd0ffb79eb6bb6b3ac9871911838eef14e9203f9377290144f3) | Success |
+| seller_photo | [0x1a73ff36145179ef3674dc2777e2447a3261a272fad1e695ae3df117a6d8607f](https://explorer-studio.genlayer.com/tx/0x1a73ff36145179ef3674dc2777e2447a3261a272fad1e695ae3df117a6d8607f) | Success |
+| resolve | [0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d](https://explorer-studio.genlayer.com/tx/0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d) | Success |
 
 The two `submit_photo` calls sent the public PNG fixtures above as raw bytes. Read `get_evidence("D1")`, decode each `image` hex string into bytes, and compare SHA-256 with the fixture table. Both hashes matched exactly. The buyer submitted 8,911 bytes and the seller 8,991 bytes. The browser displayed both images. A separate browser conversion of the buyer PNG produced a 7,083-byte JPEG. The recorded transactions used the SDK directly.
 
@@ -241,7 +241,7 @@ The attachment labels confirm that the contract supplied both images and did not
 
 ## Isolated photo contract tests
 
-On December 14, 2026, [0x72668A384CB9441231E1C36473a4D06c9B1F17c0](https://genlayer-explorer.vercel.app/address/0x72668A384CB9441231E1C36473a4D06c9B1F17c0) ran the same code as the 14-day photo deployment. The [deployment transaction](https://genlayer-explorer.vercel.app/tx/0xf9cf124fc60e989276f4b4fecc3567a7cdd3b9ae6e155d691c3cbce05eec207d) finalized successfully. The source returned by `getContractCode` matched the local file (SHA-256 `424d11948dd4a4b5c71a89737c9fa2cf72a297d20a38c6890c0ef23978d3a83c`). Initial `get_stats` showed zero deals, a 100 bps fee and a 300-second claim window. The seller still had 3,600 seconds to respond to a claim.
+On December 14, 2026, [0x72668A384CB9441231E1C36473a4D06c9B1F17c0](https://explorer-studio.genlayer.com/address/0x72668A384CB9441231E1C36473a4D06c9B1F17c0) ran the same code as the 14-day photo deployment. The [deployment transaction](https://explorer-studio.genlayer.com/tx/0xf9cf124fc60e989276f4b4fecc3567a7cdd3b9ae6e155d691c3cbce05eec207d) finalized successfully. The source returned by `getContractCode` matched the local file (SHA-256 `424d11948dd4a4b5c71a89737c9fa2cf72a297d20a38c6890c0ef23978d3a83c`). Initial `get_stats` showed zero deals, a 100 bps fee and a 300-second claim window. The seller still had 3,600 seconds to respond to a claim.
 
 ### Check the deals
 
@@ -272,25 +272,25 @@ The [test script](frontend/scripts/e2e-steward-proof.mjs) uses `--remaining` for
 
 | Operation | Studionet receipt | Execution |
 | --- | --- | --- |
-| D1 · Create as seller | [0x7af329f15b…583c80](https://genlayer-explorer.vercel.app/tx/0x7af329f15bd347b9de3f68f5c47b2028c95e1d823baaeea54efdc9225f583c80) | Success |
-| D1 · Seller funds own listing | [0x50cb733228…b541f3](https://genlayer-explorer.vercel.app/tx/0x50cb73322807cd4bd8d55b067c1a96c942331cab059dca21747dc1bd2cb541f3) | Rejected · seller cannot fund own deal |
-| D1 · Fund as buyer | [0xf35021b223…d26569](https://genlayer-explorer.vercel.app/tx/0xf35021b223076f767a9dc26b0a44e42230b022010b1def1ca8cba97a4fd26569) | Success |
-| D1 · Buyer marks shipped | [0x4bb985b2aa…db6e8a](https://genlayer-explorer.vercel.app/tx/0x4bb985b2aa502322552f601a0b63302c87a6c297ff42ba47c8f60e2deadb6e8a) | Rejected · only seller can mark shipped |
-| D1 · Seller marks shipped | [0x885f63655d…fc2747](https://genlayer-explorer.vercel.app/tx/0x885f63655dd777de224cf27a230b262062f8f338454b6897a98e34f090fc2747) | Success |
-| D1 · Buyer opens claim | [0x2123bbd301…7b6ce7](https://genlayer-explorer.vercel.app/tx/0x2123bbd301fee215bdbb08d35bcdb649cb0524c820971953b664ec10417b6ce7) | Success |
-| D1 · Resolve during response period | [0x0e13d36286…8e25a8](https://genlayer-explorer.vercel.app/tx/0x0e13d3628658b976c2bfd18872665df516e48c5d04d6cbe5e7dea6665c8e25a8) | Rejected · seller response window still open |
-| D1 · Buyer PNG 1 | [0xf2c4c2838a…8833ae](https://genlayer-explorer.vercel.app/tx/0xf2c4c2838a9b736d01bd9d255c0eb81a302505432a7fe6022974384b8d8833ae) | Success |
-| D1 · Buyer PNG 2 | [0x5a024af01b…e0c21f](https://genlayer-explorer.vercel.app/tx/0x5a024af01b6d4f09199f3e69d993980574441ef70d5f39f379ee889044e0c21f) | Success |
-| D1 · Buyer PNG 3 | [0x2a8e956b77…31d2ed](https://genlayer-explorer.vercel.app/tx/0x2a8e956b771ce9f5b14be76a4c20ebee1f0345fcc1a98de5b4bdc960fd31d2ed) | Success |
-| D1 · Fourth buyer PNG | [0x1745685ee8…c78cd5](https://genlayer-explorer.vercel.app/tx/0x1745685ee817eb083d160c9e609c854df8dda207f50b8ba2c3e1d5162cc78cd5) | Rejected · this party has submitted enough evidence |
-| D1 · Seller PNG at index 4 | [0xa26691eed1…1c4d06](https://genlayer-explorer.vercel.app/tx/0xa26691eed1c8aa29ebd55b32ef1ab8bcd3b9e52d94378fc03a32c5d26c1c4d06) | Success |
-| D2 · Create as seller | [0x5d4b40d0be…fe2782](https://genlayer-explorer.vercel.app/tx/0x5d4b40d0be649a3445d203a47309c84d4945faffe929fce8c5eddfa548fe2782) | Success |
-| D2 · Fund as buyer | [0xbe1a65a7ac…ed5fb0](https://genlayer-explorer.vercel.app/tx/0xbe1a65a7acaf3bbdfffd0ea435e10ce50cf0a18b223b409a5ea5ffbfaced5fb0) | Success |
-| D2 · Seller marks shipped | [0xb593ed5274…f7bae6](https://genlayer-explorer.vercel.app/tx/0xb593ed52747894aa136cc1cc2fd2ecb3bd617dff21432971c8ed4fde2df7bae6) | Success |
-| D2 · Release before expiry | [0x7c03b8024b…796a60](https://genlayer-explorer.vercel.app/tx/0x7c03b8024ba5fe0f24b0b385758ef3dbd4d2ba75ce911c53d2e39e0436796a60) | Rejected · buyer claim window is still open |
-| D1 · Reuse same seller and reference | [0x091bb115bb…d627dc](https://genlayer-explorer.vercel.app/tx/0x091bb115bb63e4537e4c91af3256298467e2506d28360f83fd0d4470c5d627dc) | Rejected · client reference already used |
-| D3 · Different seller, same reference | [0x6614dc9d13…93fed5](https://genlayer-explorer.vercel.app/tx/0x6614dc9d13534668813f44b5469bd64274853ff2455c51b5e65354089f93fed5) | Success |
-| D1 · Release after expiry during dispute | [0x5a05803d7b…177b34](https://genlayer-explorer.vercel.app/tx/0x5a05803d7bd9303dee9244bafcc587ebc3815c4880a747a2a866a0a605177b34) | Rejected · release requires shipped, undisputed escrow |
-| D2 · Release after expiry | [0xa5dd676a67…f74e81](https://genlayer-explorer.vercel.app/tx/0xa5dd676a67664564b538a913dd528578a4659f2e0d60017a01b9410b1ff74e81) | Success |
-| D2 · Repeat release | [0x0bd3e1f7cb…ffabf3](https://genlayer-explorer.vercel.app/tx/0x0bd3e1f7cb7bf67acea4fbbacb3f0af895fb33d1187ab530d97949aaecffabf3) | Rejected · release requires shipped, undisputed escrow |
-| D1 · Resolve after response deadline | [0x32f12cd28b…a4fd7d](https://genlayer-explorer.vercel.app/tx/0x32f12cd28b32ac09d0d0b9a839998d91edc9cc7e25ac743c2ddd7f9904a4fd7d) | Success · buyer 1 and seller 4 attached |
+| D1 · Create as seller | [0x7af329f15b…583c80](https://explorer-studio.genlayer.com/tx/0x7af329f15bd347b9de3f68f5c47b2028c95e1d823baaeea54efdc9225f583c80) | Success |
+| D1 · Seller funds own listing | [0x50cb733228…b541f3](https://explorer-studio.genlayer.com/tx/0x50cb73322807cd4bd8d55b067c1a96c942331cab059dca21747dc1bd2cb541f3) | Rejected · seller cannot fund own deal |
+| D1 · Fund as buyer | [0xf35021b223…d26569](https://explorer-studio.genlayer.com/tx/0xf35021b223076f767a9dc26b0a44e42230b022010b1def1ca8cba97a4fd26569) | Success |
+| D1 · Buyer marks shipped | [0x4bb985b2aa…db6e8a](https://explorer-studio.genlayer.com/tx/0x4bb985b2aa502322552f601a0b63302c87a6c297ff42ba47c8f60e2deadb6e8a) | Rejected · only seller can mark shipped |
+| D1 · Seller marks shipped | [0x885f63655d…fc2747](https://explorer-studio.genlayer.com/tx/0x885f63655dd777de224cf27a230b262062f8f338454b6897a98e34f090fc2747) | Success |
+| D1 · Buyer opens claim | [0x2123bbd301…7b6ce7](https://explorer-studio.genlayer.com/tx/0x2123bbd301fee215bdbb08d35bcdb649cb0524c820971953b664ec10417b6ce7) | Success |
+| D1 · Resolve during response period | [0x0e13d36286…8e25a8](https://explorer-studio.genlayer.com/tx/0x0e13d3628658b976c2bfd18872665df516e48c5d04d6cbe5e7dea6665c8e25a8) | Rejected · seller response window still open |
+| D1 · Buyer PNG 1 | [0xf2c4c2838a…8833ae](https://explorer-studio.genlayer.com/tx/0xf2c4c2838a9b736d01bd9d255c0eb81a302505432a7fe6022974384b8d8833ae) | Success |
+| D1 · Buyer PNG 2 | [0x5a024af01b…e0c21f](https://explorer-studio.genlayer.com/tx/0x5a024af01b6d4f09199f3e69d993980574441ef70d5f39f379ee889044e0c21f) | Success |
+| D1 · Buyer PNG 3 | [0x2a8e956b77…31d2ed](https://explorer-studio.genlayer.com/tx/0x2a8e956b771ce9f5b14be76a4c20ebee1f0345fcc1a98de5b4bdc960fd31d2ed) | Success |
+| D1 · Fourth buyer PNG | [0x1745685ee8…c78cd5](https://explorer-studio.genlayer.com/tx/0x1745685ee817eb083d160c9e609c854df8dda207f50b8ba2c3e1d5162cc78cd5) | Rejected · this party has submitted enough evidence |
+| D1 · Seller PNG at index 4 | [0xa26691eed1…1c4d06](https://explorer-studio.genlayer.com/tx/0xa26691eed1c8aa29ebd55b32ef1ab8bcd3b9e52d94378fc03a32c5d26c1c4d06) | Success |
+| D2 · Create as seller | [0x5d4b40d0be…fe2782](https://explorer-studio.genlayer.com/tx/0x5d4b40d0be649a3445d203a47309c84d4945faffe929fce8c5eddfa548fe2782) | Success |
+| D2 · Fund as buyer | [0xbe1a65a7ac…ed5fb0](https://explorer-studio.genlayer.com/tx/0xbe1a65a7acaf3bbdfffd0ea435e10ce50cf0a18b223b409a5ea5ffbfaced5fb0) | Success |
+| D2 · Seller marks shipped | [0xb593ed5274…f7bae6](https://explorer-studio.genlayer.com/tx/0xb593ed52747894aa136cc1cc2fd2ecb3bd617dff21432971c8ed4fde2df7bae6) | Success |
+| D2 · Release before expiry | [0x7c03b8024b…796a60](https://explorer-studio.genlayer.com/tx/0x7c03b8024ba5fe0f24b0b385758ef3dbd4d2ba75ce911c53d2e39e0436796a60) | Rejected · buyer claim window is still open |
+| D1 · Reuse same seller and reference | [0x091bb115bb…d627dc](https://explorer-studio.genlayer.com/tx/0x091bb115bb63e4537e4c91af3256298467e2506d28360f83fd0d4470c5d627dc) | Rejected · client reference already used |
+| D3 · Different seller, same reference | [0x6614dc9d13…93fed5](https://explorer-studio.genlayer.com/tx/0x6614dc9d13534668813f44b5469bd64274853ff2455c51b5e65354089f93fed5) | Success |
+| D1 · Release after expiry during dispute | [0x5a05803d7b…177b34](https://explorer-studio.genlayer.com/tx/0x5a05803d7bd9303dee9244bafcc587ebc3815c4880a747a2a866a0a605177b34) | Rejected · release requires shipped, undisputed escrow |
+| D2 · Release after expiry | [0xa5dd676a67…f74e81](https://explorer-studio.genlayer.com/tx/0xa5dd676a67664564b538a913dd528578a4659f2e0d60017a01b9410b1ff74e81) | Success |
+| D2 · Repeat release | [0x0bd3e1f7cb…ffabf3](https://explorer-studio.genlayer.com/tx/0x0bd3e1f7cb7bf67acea4fbbacb3f0af895fb33d1187ab530d97949aaecffabf3) | Rejected · release requires shipped, undisputed escrow |
+| D1 · Resolve after response deadline | [0x32f12cd28b…a4fd7d](https://explorer-studio.genlayer.com/tx/0x32f12cd28b32ac09d0d0b9a839998d91edc9cc7e25ac743c2ddd7f9904a4fd7d) | Success · buyer 1 and seller 4 attached |

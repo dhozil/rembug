@@ -12,7 +12,7 @@ export const CONTRACT_ADDRESS = book === "photos" ? PHOTO_ADDRESS
   : import.meta.env.VITE_REMBUG_ADDRESS || ORIGINAL_ADDRESS;
 export const photoBook = CONTRACT_ADDRESS.toLowerCase() === PHOTO_ADDRESS.toLowerCase();
 
-export const EXPLORER = "https://genlayer-explorer.vercel.app";
+export const EXPLORER = "https://explorer-studio.genlayer.com";
 export const CHAIN = studionet;
 
 const STUDIO_CHAIN_PARAMS = {

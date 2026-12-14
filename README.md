@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716">Studionet contract</a>
+  <a href="https://explorer-studio.genlayer.com/address/0x59F76546569a9E8F8e9390222837c329c3210716">Studionet contract</a>
   · Chain ID 61999 · Prototype
 </p>
 
@@ -25,8 +25,8 @@ Rembug gives informal trades — from social shops to community markets — a sh
 | **Designed for** | Community buyers, independent sellers, and marketplace admins |
 | **Network** | GenLayer Studionet · Chain ID 61999 |
 | **Frontend** | Vue 3 · Vite · Vue Router · genlayer-js |
-| **Default contract** | [0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716) |
-| **Photo contract** | [0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://genlayer-explorer.vercel.app/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) · [View photos on D1](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) |
+| **Default contract** | [0x59F76546569a9E8F8e9390222837c329c3210716](https://explorer-studio.genlayer.com/address/0x59F76546569a9E8F8e9390222837c329c3210716) |
+| **Photo contract** | [0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://explorer-studio.genlayer.com/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) · [View photos on D1](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) |
 | **Hosting** | Static frontend · Vercel-ready |
 
 ## How it works
@@ -132,7 +132,7 @@ The constructor accepts a claim window from 300 seconds to 14 days. `deploy.cmd`
 cmd /c deploy-5m-test.cmd
 ~~~
 
-This uses `100 300` (1% fee, five minutes). The deployed test contract is [0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0). The frontend continues to use the 14-day deployment above.
+This uses `100 300` (1% fee, five minutes). The deployed test contract is [0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://explorer-studio.genlayer.com/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0). The frontend continues to use the 14-day deployment above.
 
 The five minutes start when the seller marks a funded deal shipped. After `shipped_at + 300`, anyone can send `release_after_claim_window(deal_id)` for a still-undisputed shipment. Release at or before that deadline is rejected; a buyer claim is accepted through the deadline. Release records the seller's payout credit and fee; withdrawal is a separate transaction. Network finalization adds time to the five-minute window.
 
@@ -189,13 +189,19 @@ No environment variable is needed for the default contract. To use another deplo
 
 ## Recorded Studionet demo
 
-On the 14-day photo contract, [D1](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) recorded `assessment_images` as `Image 1 = buyer evidence 1, Image 2 = seller evidence 2`. The [resolution transaction](https://genlayer-explorer.vercel.app/tx/0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d) finalized with three AGREE and two IDLE votes in the last round. The seller was liable for `not_as_described` and the verdict awarded the buyer a 100% refund. The contract recorded the verdict on December 14, 2026 at 06:00:39 UTC and set the appeal deadline to December 17, 2026 at 06:00:39 UTC. The escrow remained unsettled at verification.
+If the explorer is unavailable, use the Studionet client in `frontend` to read a deal directly. For example, after installing dependencies, run this from `frontend` to check the photo verdict without connecting a wallet.
 
-The steward-corrected main contract is deployed at [0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716). Deal **D1**, “Handwoven Indigo Tote Bag — Finalization Test,” finalized on Studionet for 0.01 GEN: seller credit 0.0099 GEN, fee 0.0001 GEN. Deal **D2**, “Silent Buyer Guard — Finalization Test,” also finalized; its early-release simulation was rejected while the 14-day claim window was open.
+~~~sh
+node --input-type=module -e "import {createClient} from 'genlayer-js'; import {studionet} from 'genlayer-js/chains'; console.log(await createClient({chain:studionet}).readContract({address:'0x1cdE453e240f2b2855935968B55D8D7ad785FdC7',functionName:'get_deal',args:['D1']}))"
+~~~
 
-On the five-minute contract, [D2 resolution](https://genlayer-explorer.vercel.app/tx/0x88b9273cced53970ff717ba0b3afaaa8840053ab463c1266d6aff54a1f76d591) finalized with shared liability and a 50% refund verdict. Settlement requires a separate transaction.
+On the 14-day photo contract, [D1](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) recorded `assessment_images` as `Image 1 = buyer evidence 1, Image 2 = seller evidence 2`. The [resolution transaction](https://explorer-studio.genlayer.com/tx/0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d) finalized with three AGREE and two IDLE votes in the last round. The seller was liable for `not_as_described` and the verdict awarded the buyer a 100% refund. The contract recorded the verdict on December 14, 2026 at 06:00:39 UTC and set the appeal deadline to December 17, 2026 at 06:00:39 UTC. The escrow remained unsettled at verification.
 
-On December 14, 2026, the separate [five-minute deployment](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) completed **“Silent Buyer Escrow Release - Five Minute On-chain Test”** with no buyer confirmation. An actual early release transaction failed as expected; the [release after expiry](https://genlayer-explorer.vercel.app/tx/0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65) finalized successfully, recording 0.00099 GEN seller credit and 0.00001 GEN fee from 0.001 GEN escrow. Deployment, exact timings, source hash, transaction links, and remaining verification limits are recorded in [information_needed.md](information_needed.md).
+The steward-corrected main contract is deployed at [0x59F76546569a9E8F8e9390222837c329c3210716](https://explorer-studio.genlayer.com/address/0x59F76546569a9E8F8e9390222837c329c3210716). Deal **D1**, “Handwoven Indigo Tote Bag — Finalization Test,” finalized on Studionet for 0.01 GEN: seller credit 0.0099 GEN, fee 0.0001 GEN. Deal **D2**, “Silent Buyer Guard — Finalization Test,” also finalized; its early-release simulation was rejected while the 14-day claim window was open.
+
+On the five-minute contract, [D2 resolution](https://explorer-studio.genlayer.com/tx/0x88b9273cced53970ff717ba0b3afaaa8840053ab463c1266d6aff54a1f76d591) finalized with shared liability and a 50% refund verdict. Settlement requires a separate transaction.
+
+On December 14, 2026, the separate [five-minute deployment](https://explorer-studio.genlayer.com/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) completed **“Silent Buyer Escrow Release - Five Minute On-chain Test”** with no buyer confirmation. An actual early release transaction failed as expected; the [release after expiry](https://explorer-studio.genlayer.com/tx/0xfdfc666a4c2c52ed7d09228a9d11d5f78c71ea055e2dad5473eddf069ef05c65) finalized successfully, recording 0.00099 GEN seller credit and 0.00001 GEN fee from 0.001 GEN escrow. Deployment, exact timings, source hash, transaction links, and remaining verification limits are recorded in [information_needed.md](information_needed.md).
 
 ## Project structure
 
