@@ -189,6 +189,8 @@ No environment variable is needed for the default contract. To use another deplo
 
 ## Recorded Studionet demo
 
+On the 14-day photo contract, [D1](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) recorded `assessment_images` as `Image 1 = buyer evidence 1, Image 2 = seller evidence 2`. The [resolution transaction](https://genlayer-explorer.vercel.app/tx/0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d) finalized with three AGREE and two IDLE votes in the last round. The seller was liable for `not_as_described` and the verdict awarded the buyer a 100% refund. The contract recorded the verdict on December 14, 2026 at 06:00:39 UTC and set the appeal deadline to December 17, 2026 at 06:00:39 UTC. The escrow remained unsettled at verification.
+
 The steward-corrected main contract is deployed at [0x59F76546569a9E8F8e9390222837c329c3210716](https://genlayer-explorer.vercel.app/address/0x59F76546569a9E8F8e9390222837c329c3210716). Deal **D1**, “Handwoven Indigo Tote Bag — Finalization Test,” finalized on Studionet for 0.01 GEN: seller credit 0.0099 GEN, fee 0.0001 GEN. Deal **D2**, “Silent Buyer Guard — Finalization Test,” also finalized; its early-release simulation was rejected while the 14-day claim window was open.
 
 On the five-minute contract, [D2 resolution](https://genlayer-explorer.vercel.app/tx/0x88b9273cced53970ff717ba0b3afaaa8840053ab463c1266d6aff54a1f76d591) finalized with shared liability and a 50% refund verdict. Settlement requires a separate transaction.

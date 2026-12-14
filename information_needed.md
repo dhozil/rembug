@@ -144,7 +144,7 @@ Select Studionet (chain ID `61999`) and the test contract above. Read `get_stats
 | Correct seller / unsupported buyer-created flow removed | Seller-only app flow and sender-as-seller source; distinct live seller and funder | D2 rejected seller self-funding and buyer shipping. Other roles were not exhaustively tested |
 | Recover the newly created deal's own ID | Seller-scoped reference lookup verified in the main and five-minute deployments | D3 and D4 demonstrate interleaved creates and seller isolation. No load test |
 | Funding-relative deadline and all assessment times | Exact live funding-relative arithmetic; source passes `ship_by`, `shipped_at`, `assessment_at` into initial and appeal adjudication | D2 was resolved after the deadline. Raw prompts are not exposed by this RPC |
-| Both parties retain image capacity | One-slot-per-party selector in deployed source; direct regression test passes | D2 was resolved with both sets of links on file. The older receipt omits attachment labels |
+| Both parties retain image capacity | [Photo D1](#direct-photo-proof) recorded one attachment per party. The local test also covers three buyer entries before the seller files. | The older five-minute D2 receipt omits attachment labels. |
 
 Final frontend review additionally corrected the mounted page's clock so release eligibility updates as the deadline passes. Create recovery captures the creating seller and submitted transaction hash, waits for that same transaction after a polling error, and retries its reference lookup. Finalized receipts are checked with SDK `isSuccessful`; failed or missing execution results are rejected. Recovery is held in component memory and does not persist across a page reload.
 
@@ -206,7 +206,21 @@ The older contract did not record which remote downloads reached the model. The 
 | claim | [0x397e0e4709f5a0d42343410ee1d09f95fc58bd27d1a34480e4038a35fad3238a](https://genlayer-explorer.vercel.app/tx/0x397e0e4709f5a0d42343410ee1d09f95fc58bd27d1a34480e4038a35fad3238a) | Success |
 | buyer_photo | [0x2c6bec5688faedd0ffb79eb6bb6b3ac9871911838eef14e9203f9377290144f3](https://genlayer-explorer.vercel.app/tx/0x2c6bec5688faedd0ffb79eb6bb6b3ac9871911838eef14e9203f9377290144f3) | Success |
 | seller_photo | [0x1a73ff36145179ef3674dc2777e2447a3261a272fad1e695ae3df117a6d8607f](https://genlayer-explorer.vercel.app/tx/0x1a73ff36145179ef3674dc2777e2447a3261a272fad1e695ae3df117a6d8607f) | Success |
+| resolve | [0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d](https://genlayer-explorer.vercel.app/tx/0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d) | Success |
 
 The two `submit_photo` calls sent the public PNG fixtures above as raw bytes. Read `get_evidence("D1")`, decode each `image` hex string into bytes, and compare SHA-256 with the fixture table. Both hashes matched exactly. The buyer submitted 8,911 bytes and the seller 8,991 bytes. The browser displayed both images. A separate browser conversion of the buyer PNG produced a 7,083-byte JPEG. The recorded transactions used the SDK directly.
 
-The response deadline is December 14, 2026 at 05:57:47 UTC. Both uploads are verified. Photo adjudication is pending. Check `get_deal("D1").assessment_images` after resolution. The intended value is `Image 1 = buyer evidence 1, Image 2 = seller evidence 2`. A text fallback has its own explicit label. These labels record the inputs the contract supplied, without attesting to how a provider interpreted them.
+The seller response window closed on December 14, 2026 at 05:57:47 UTC. The contract recorded the verdict 172 seconds later. The receipt was `finalized` and `accepted`, and the SDK returned `isSuccessful(receipt) = true`. The last round recorded three AGREE and two IDLE votes.
+
+Read `get_deal("D1")` on the photo contract to verify the result recorded on December 14, 2026.
+
+| Field | Value at verification |
+| --- | --- |
+| `assessment_images` | `Image 1 = buyer evidence 1, Image 2 = seller evidence 2` |
+| `status` | `resolved` |
+| `liable` and `reason_codes` | `seller` and `not_as_described` |
+| `refund_bps` | `10000` (100% refund awarded to the buyer) |
+| `resolved_at` | `1797228039` (December 14, 2026 at 06:00:39 UTC) |
+| `appeal_deadline` | `1797487239` (December 17, 2026 at 06:00:39 UTC) |
+
+The attachment labels confirm that the contract supplied both images and did not record a text fallback. They cannot show how the model interpreted each image. No appeal or settlement was submitted. Both payout fields remained zero.
