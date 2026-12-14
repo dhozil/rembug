@@ -130,7 +130,7 @@ onMounted(() => {
             <RouterLink
               v-for="deal in history"
               :key="deal.id"
-              :to="`/kesepakatan/${deal.id}`"
+              :to="`/deals/${deal.id}`"
               class="deal-row history-row"
             >
               <span class="id">{{ deal.id }}</span>

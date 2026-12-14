@@ -76,7 +76,7 @@ import { CONTRACT_ADDRESS, EXPLORER, photoBook } from "../services/genlayer";
       <section class="section">
         <h2 class="section-title">Photo evidence</h2>
         <p v-if="photoBook">After a claim opens, choose a JPEG, PNG or WebP in Evidence. Your browser prepares a JPEG up to 24 KiB. Check the preview before signing. The photo will be public and permanent.</p>
-        <p v-else>Use direct PNG or JPEG links on this contract. For new trades with file uploads, <a href="?book=photos#/kesepakatan">open photo deals</a> before creating the deal. The two books keep separate records.</p>
+        <p v-else>Use direct PNG or JPEG links on this contract. For new trades with file uploads, <a href="?book=photos#/deals">open photo deals</a> before creating the deal. The two books keep separate records.</p>
         <p>Each party has three entries and one image slot. Include the key facts in your notes. <span v-if="photoBook">The first uploaded photo takes priority over links. If vision is unavailable, the assessment may use written evidence only.</span></p>
       </section>
 

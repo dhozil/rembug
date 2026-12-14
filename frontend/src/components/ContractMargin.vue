@@ -21,7 +21,7 @@ const onDocket = computed(() => Boolean(props.currentId));
   <aside class="lead-margin" aria-label="Contract reference">
     <template v-if="!onDocket">
       <span class="eyebrow">{{ unavailable ? "Unavailable" : latest?.id ? "Latest docket" : "On this contract" }}</span>
-      <RouterLink v-if="latest?.id && !unavailable" :to="`/kesepakatan/${latest.id}`" class="lead-deal">
+      <RouterLink v-if="latest?.id && !unavailable" :to="`/deals/${latest.id}`" class="lead-deal">
         <span class="lead-deal-id mono">{{ latest.id }}</span>
         <span class="lead-deal-title">{{ latest.title }}</span>
         <span class="small">{{ statusOf(latest).label }} · {{ fmtGen(latest.price) }}</span>

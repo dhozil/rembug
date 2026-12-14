@@ -133,10 +133,10 @@ onMounted(async () => {
         </p>
 
         <div class="hero-cta">
-          <RouterLink to="/baru" class="btn btn-primary btn-lg">
+          <RouterLink to="/new-deal" class="btn btn-primary btn-lg">
             Write a deal <ArrowUpRight :size="16" aria-hidden="true" />
           </RouterLink>
-          <RouterLink to="/kesepakatan" class="btn btn-quiet btn-lg">Open the deal book</RouterLink>
+          <RouterLink to="/deals" class="btn btn-quiet btn-lg">Open the deal book</RouterLink>
         </div>
 
         <div class="hero-facts">
@@ -312,10 +312,10 @@ onMounted(async () => {
         Write the promise.<br />Lock the money.<br />Let the evidence work.
       </h2>
       <div class="closing-actions">
-        <RouterLink to="/baru" class="btn btn-primary btn-lg">
+        <RouterLink to="/new-deal" class="btn btn-primary btn-lg">
           Write a deal <ArrowRight :size="16" aria-hidden="true" />
         </RouterLink>
-        <RouterLink to="/panduan" class="btn btn-quiet btn-lg">Read the rules</RouterLink>
+        <RouterLink to="/rules" class="btn btn-quiet btn-lg">Read the rules</RouterLink>
       </div>
       <p class="small">
         <template v-if="wallet.address">Signed in. </template>Every page reads without a wallet;

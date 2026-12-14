@@ -22,10 +22,10 @@ const year = new Date().getFullYear();
 
       <nav class="foot-nav" aria-label="Footer navigation">
         <span class="eyebrow">Product</span>
-        <RouterLink to="/kesepakatan">Deal book</RouterLink>
-        <RouterLink to="/baru">Write a deal</RouterLink>
-        <RouterLink to="/reputasi">Reputation</RouterLink>
-        <RouterLink to="/panduan">Rules &amp; time limits</RouterLink>
+        <RouterLink to="/deals">Deal book</RouterLink>
+        <RouterLink to="/new-deal">Write a deal</RouterLink>
+        <RouterLink to="/reputation">Reputation</RouterLink>
+        <RouterLink to="/rules">Rules &amp; time limits</RouterLink>
       </nav>
 
       <div class="foot-nav">

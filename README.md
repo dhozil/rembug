@@ -26,7 +26,7 @@ Rembug gives informal trades — from social shops to community markets — a sh
 | **Network** | GenLayer Studionet · Chain ID 61999 |
 | **Frontend** | Vue 3 · Vite · Vue Router · genlayer-js |
 | **Default contract** | [0x59F76546569a9E8F8e9390222837c329c3210716](https://explorer-studio.genlayer.com/address/0x59F76546569a9E8F8e9390222837c329c3210716) |
-| **Photo contract** | [0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://explorer-studio.genlayer.com/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) · [View photos on D1](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) |
+| **Photo contract** | [0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://explorer-studio.genlayer.com/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) · [View photos on D1](https://rembug-trade.vercel.app/?book=photos#/deals/D1) |
 | **Hosting** | Static frontend · Vercel-ready |
 
 ## How it works
@@ -195,7 +195,7 @@ If the explorer is unavailable, use the Studionet client in `frontend` to read a
 node --input-type=module -e "import {createClient} from 'genlayer-js'; import {studionet} from 'genlayer-js/chains'; console.log(await createClient({chain:studionet}).readContract({address:'0x1cdE453e240f2b2855935968B55D8D7ad785FdC7',functionName:'get_deal',args:['D1']}))"
 ~~~
 
-On the 14-day photo contract, [D1](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) recorded `assessment_images` as `Image 1 = buyer evidence 1, Image 2 = seller evidence 2`. The [resolution transaction](https://explorer-studio.genlayer.com/tx/0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d) finalized with three AGREE and two IDLE votes in the last round. The seller was liable for `not_as_described` and the verdict awarded the buyer a 100% refund. The contract recorded the verdict on December 14, 2026 at 06:00:39 UTC and set the appeal deadline to December 17, 2026 at 06:00:39 UTC. The escrow remained unsettled at verification.
+On the 14-day photo contract, [D1](https://rembug-trade.vercel.app/?book=photos#/deals/D1) recorded `assessment_images` as `Image 1 = buyer evidence 1, Image 2 = seller evidence 2`. The [resolution transaction](https://explorer-studio.genlayer.com/tx/0x602ec1dce8165f53ab1f1f8b02d72ba2697ecbd8ff54f7002203bf86bfd5300d) finalized with three AGREE and two IDLE votes in the last round. The seller was liable for `not_as_described` and the verdict awarded the buyer a 100% refund. The contract recorded the verdict on December 14, 2026 at 06:00:39 UTC and set the appeal deadline to December 17, 2026 at 06:00:39 UTC. The escrow remained unsettled at verification.
 
 The steward-corrected main contract is deployed at [0x59F76546569a9E8F8e9390222837c329c3210716](https://explorer-studio.genlayer.com/address/0x59F76546569a9E8F8e9390222837c329c3210716). Deal **D1**, “Handwoven Indigo Tote Bag — Finalization Test,” finalized on Studionet for 0.01 GEN: seller credit 0.0099 GEN, fee 0.0001 GEN. Deal **D2**, “Silent Buyer Guard — Finalization Test,” also finalized; its early-release simulation was rejected while the 14-day claim window was open.
 

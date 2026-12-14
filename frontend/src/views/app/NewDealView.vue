@@ -141,7 +141,7 @@ async function submit() {
 
 async function share(value) {
   try {
-    const url = `${window.location.origin}${window.location.pathname}${window.location.search}#/kesepakatan/${value}`;
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}#/deals/${value}`;
     await navigator.clipboard.writeText(url);
     notify("Link copied", "Paste it into the same chat where you agreed the deal.", "success");
   } catch {
@@ -153,7 +153,7 @@ async function share(value) {
 
 <template>
   <div class="board">
-    <RouterLink to="/kesepakatan" class="back-link"><ArrowRight :size="13" aria-hidden="true" /> Deal book</RouterLink>
+    <RouterLink to="/deals" class="back-link"><ArrowRight :size="13" aria-hidden="true" /> Deal book</RouterLink>
 
     <!-- Done: the only screen where a share action belongs. -->
     <section v-if="created" class="done-block">
@@ -163,7 +163,7 @@ async function share(value) {
         Send this link to your buyer. They lock the price, you ship, and the money stays in the contract until the deal closes.
       </p>
       <div class="actions">
-        <RouterLink :to="`/kesepakatan/${created}`" class="btn btn-primary">
+        <RouterLink :to="`/deals/${created}`" class="btn btn-primary">
           Open docket {{ created }} <ArrowRight :size="15" aria-hidden="true" />
         </RouterLink>
         <button class="btn btn-quiet" @click="share(created)">Copy the link</button>
@@ -259,7 +259,7 @@ async function share(value) {
             <Loader2 v-if="busy" :size="15" class="spin" aria-hidden="true" />
             {{ busy ? "Recording…" : copy.submit }}
           </button>
-          <button class="btn btn-quiet" type="button" @click="router.push('/kesepakatan')">
+          <button class="btn btn-quiet" type="button" @click="router.push('/deals')">
             Close form
           </button>
         </div>

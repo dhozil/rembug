@@ -9,6 +9,7 @@ import ToastHost from "./components/ToastHost.vue";
 import { photoBook, read, restoreSession } from "./services/genlayer";
 
 const route = useRoute();
+const mainContent = ref(null);
 
 const isLanding = computed(() => route.meta?.shell === "landing");
 const dealId = computed(() => (route.params.id ? String(route.params.id) : ""));
@@ -30,7 +31,7 @@ function openDocket() {
   }
   lookupError.value = "";
   mobileOpen.value = false;
-  window.location.hash = `#/kesepakatan/D${match[1]}`;
+  window.location.hash = `#/deals/D${match[1]}`;
 }
 
 async function loadLatest() {
@@ -62,7 +63,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 </script>
 
 <template>
-  <a class="skip-link" href="#konten">Skip to content</a>
+  <a class="skip-link" href="#content" @click.prevent="mainContent?.focus()">Skip to content</a>
 
   <!-- Background motion: ruled paper being drafted. Pure CSS, fixed, and far
        below the text. Frozen for reduced motion (see base.css). -->
@@ -79,10 +80,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
       </RouterLink>
 
       <nav class="site-nav" aria-label="Main navigation">
-        <RouterLink to="/kesepakatan" class="site-nav-link">Deal book</RouterLink>
-        <RouterLink to="/baru" class="site-nav-link">Write a deal</RouterLink>
-        <RouterLink to="/reputasi" class="site-nav-link">Reputation</RouterLink>
-        <RouterLink to="/panduan" class="site-nav-link">Rules</RouterLink>
+        <RouterLink to="/deals" class="site-nav-link">Deal book</RouterLink>
+        <RouterLink to="/new-deal" class="site-nav-link">Write a deal</RouterLink>
+        <RouterLink to="/reputation" class="site-nav-link">Reputation</RouterLink>
+        <RouterLink to="/rules" class="site-nav-link">Rules</RouterLink>
       </nav>
 
       <form class="head-lookup" role="search" @submit.prevent="openDocket">
@@ -132,20 +133,20 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
         <p v-if="lookupError" class="head-lookup-error" role="alert">{{ lookupError }}</p>
       </form>
       <RouterLink to="/" class="site-nav-link">Home</RouterLink>
-      <RouterLink to="/kesepakatan" class="site-nav-link">Deal book</RouterLink>
-      <RouterLink to="/baru" class="site-nav-link">Write a deal</RouterLink>
-      <RouterLink to="/reputasi" class="site-nav-link">Reputation</RouterLink>
-      <RouterLink to="/panduan" class="site-nav-link">Rules</RouterLink>
+      <RouterLink to="/deals" class="site-nav-link">Deal book</RouterLink>
+      <RouterLink to="/new-deal" class="site-nav-link">Write a deal</RouterLink>
+      <RouterLink to="/reputation" class="site-nav-link">Reputation</RouterLink>
+      <RouterLink to="/rules" class="site-nav-link">Rules</RouterLink>
     </div>
   </div>
 
   <nav v-if="!isLanding" class="book-switch small" aria-label="Contract version">
     <span>{{ photoBook ? "Photo evidence book" : "Original deal book" }}</span>
-    <a :href="photoBook ? '?book=original#/kesepakatan' : '?book=photos#/kesepakatan'">
+    <a :href="photoBook ? '?book=original#/deals' : '?book=photos#/deals'">
       {{ photoBook ? "Open original deals" : "Open photo deals" }} &rarr;
     </a>
   </nav>
-  <main id="konten" :class="isLanding ? 'main-landing' : 'main-app'">
+  <main id="content" ref="mainContent" tabindex="-1" :class="isLanding ? 'main-landing' : 'main-app'">
     <RouterView v-slot="{ Component }">
       <Transition name="page" mode="out-in">
         <component :is="Component" :key="dealId" />

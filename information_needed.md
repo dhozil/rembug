@@ -207,7 +207,7 @@ The older contract did not record which remote downloads reached the model. The 
 
 ### Direct photo proof
 
-[Photo contract 0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://explorer-studio.genlayer.com/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) uses `100 1209600` (1% fee and 14 days). Its deployed code matches `contracts/rembug.py`, SHA-256 `424d11948dd4a4b5c71a89737c9fa2cf72a297d20a38c6890c0ef23978d3a83c`. [Open the photo docket](https://rembug-trade.vercel.app/?book=photos#/kesepakatan/D1) to inspect the synthetic trade **Direct Photo Evidence - Printed Card Dispute**.
+[Photo contract 0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://explorer-studio.genlayer.com/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) uses `100 1209600` (1% fee and 14 days). Its deployed code matches `contracts/rembug.py`, SHA-256 `424d11948dd4a4b5c71a89737c9fa2cf72a297d20a38c6890c0ef23978d3a83c`. [Open the photo docket](https://rembug-trade.vercel.app/?book=photos#/deals/D1) to inspect the synthetic trade **Direct Photo Evidence - Printed Card Dispute**.
 
 | Method | Finalized transaction | Execution |
 | --- | --- | --- |

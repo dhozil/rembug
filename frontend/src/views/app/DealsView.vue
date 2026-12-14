@@ -116,7 +116,7 @@ onMounted(load);
       <RouterLink
         v-for="deal in shown"
         :key="deal.id"
-        :to="`/kesepakatan/${deal.id}`"
+        :to="`/deals/${deal.id}`"
         class="deal-row"
         :class="{ 'needs-me': needsMe(deal) }"
       >
@@ -142,7 +142,7 @@ onMounted(load);
         or write a new one.
       </p>
       <p v-else>Change the filter, or write a new deal to fill the book.</p>
-      <RouterLink to="/baru" class="btn btn-small btn-primary">Write a deal</RouterLink>
+      <RouterLink to="/new-deal" class="btn btn-small btn-primary">Write a deal</RouterLink>
     </div>
 
     <div class="board-legend">

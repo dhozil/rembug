@@ -270,13 +270,13 @@ watch(
       <h1 class="page-title">No docket by that number.</h1>
       <p class="page-lede">{{ failed }}</p>
       <div class="actions">
-        <RouterLink to="/kesepakatan" class="btn btn-primary">Open the deal book</RouterLink>
-        <RouterLink to="/baru" class="btn btn-quiet">Write a deal</RouterLink>
+        <RouterLink to="/deals" class="btn btn-primary">Open the deal book</RouterLink>
+        <RouterLink to="/new-deal" class="btn btn-quiet">Write a deal</RouterLink>
       </div>
     </div>
 
     <template v-else-if="deal">
-      <RouterLink to="/kesepakatan" class="back-link"><ArrowRight :size="13" aria-hidden="true" /> Deal book</RouterLink>
+      <RouterLink to="/deals" class="back-link"><ArrowRight :size="13" aria-hidden="true" /> Deal book</RouterLink>
 
       <header class="docket-head">
         <div class="docket-idline">
