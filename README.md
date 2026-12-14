@@ -138,6 +138,8 @@ node scripts/e2e-happy-path.mjs
 
 The end-to-end test creates or resumes **“Handwoven Indigo Tote Bag — Finalization Test”** and waits for finalized receipts. Never commit wallet files or use a funded production wallet with these scripts.
 
+For steward-focused live verification, use `node scripts/e2e-steward-proof.mjs` from `frontend`. It uses the separate five-minute deployment, two test wallets from the GenLayer CLI keychain, public synthetic image fixtures, and a resumable checkpoint outside the repository. It intentionally waits for the real one-hour seller response window before calling `resolve`; it does not alter blockchain time.
+
 ## Tests
 
 Run the direct-mode contract tests:
@@ -190,6 +192,7 @@ frontend/src/views/                  Landing, deals, reputation, and guide pages
 frontend/src/services/genlayer.js    Contract reads, writes, and receipt handling
 frontend/src/styles/                 Shared design tokens and page styles
 frontend/scripts/                    Studionet demo and end-to-end wallet flows
+frontend/scripts/e2e-steward-proof.mjs Live guard, evidence, and adjudication proof flow
 deploy.cmd                           Studionet deployment command
 deploy-5m-test.cmd                   Separate five-minute test deployment
 gltest.config.yaml                   Local contract-test configuration

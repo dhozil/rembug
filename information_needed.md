@@ -146,4 +146,45 @@ Select Studionet (chain ID `61999`) and the test contract above. Read `get_stats
 
 Final frontend review additionally corrected the mounted page's clock so release eligibility updates as the deadline passes. Create recovery captures the creating seller and submitted transaction hash, waits for that same transaction after a polling error, and retries its reference lookup. Finalized receipts are checked with SDK `isSuccessful`; failed or missing execution results are rejected. Recovery is held in component memory and does not persist across a page reload.
 
+### Live dispute proof prepared — D2
+
+The same five-minute test deployment now contains a second, still-claimed deal for the remaining guard and evidence cases. It uses synthetic public image fixtures and is explicitly not a real purchase. Preparation was finalized on December 14, 2026 before the response deadline.
+
+| Field | Value |
+| --- | --- |
+| Contract | [0x9f02d34f45F658834C716bDC1e0B114583B55be0](https://genlayer-explorer.vercel.app/address/0x9f02d34f45F658834C716bDC1e0B114583B55be0) |
+| Deal | `D2` — `Balanced Evidence and Dispute Guards - On-chain Verification` |
+| Reference | `steward-image-proof-1e591733-a714-4cd3-8c81-3eee781d56b4` |
+| Claim recorded | `1797220262` / `2026-12-14T03:51:02Z` |
+| Resolve earliest | `2026-12-14T04:51:02Z` / `11:51:02 WIB` |
+| Shipping deadline | `1797392932 = funded_at 1797220132 + 2 × 86400` |
+
+The buyer submitted one opening image and two additional buyer images before the seller submitted one seller image. The ordered on-chain evidence is therefore `buyer, buyer, buyer, seller`; a fourth buyer image was rejected. The deployed selector chooses at most the first eligible buyer image and first eligible seller image, so the seller's image cannot be displaced by the buyer's three images.
+
+Public fixture checks at `2026-12-14T03:52:22Z` returned HTTP 200:
+
+| Fixture | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [Vue PNG](https://raw.githubusercontent.com/github/explore/main/topics/vue/vue.png) | 8,911 | `d5f03fd053840db191023343de773e4dd8965840738a18f9a66443cad76f2b06` |
+| [Python PNG](https://raw.githubusercontent.com/github/explore/main/topics/python/python.png) | 8,991 | `8f7f16bf66c09445686f1058637a336e6401e2ac3c58436b3bb3e3bb0ce499ba` |
+
+| Preparation check | Finalized transaction | Result |
+| --- | --- | --- |
+| Create D2 | [0x7115b752cfd81b66e2775af4d80d70f34d422ea3103203fb75fc0917725f20cb](https://genlayer-explorer.vercel.app/tx/0x7115b752cfd81b66e2775af4d80d70f34d422ea3103203fb75fc0917725f20cb) | Success |
+| Seller funds own deal | [0xbdd08b8dc8136a952259ef29ec6a746e56fb5c4d000a1d13b3fbf0b454a1a4e0](https://genlayer-explorer.vercel.app/tx/0xbdd08b8dc8136a952259ef29ec6a746e56fb5c4d000a1d13b3fbf0b454a1a4e0) | Rejected: `seller cannot fund own deal` |
+| Fund D2 | [0xb51d56fc27a17a86eeeea91ba54bd35877e2bdb759c5a4f184602114c633bc70](https://genlayer-explorer.vercel.app/tx/0xb51d56fc27a17a86eeeea91ba54bd35877e2bdb759c5a4f184602114c633bc70) | Success |
+| Buyer marks shipped | [0x1393e2663ea0ecc005191047dd8b6eb4ca5ea2dafc8c1300cb3ffb48a105cc2b](https://genlayer-explorer.vercel.app/tx/0x1393e2663ea0ecc005191047dd8b6eb4ca5ea2dafc8c1300cb3ffb48a105cc2b) | Rejected: `only seller can mark shipped` |
+| Mark shipped | [0x373989eb1ded2c0754561192a91e46cdf1d9054454ace761f521cec9366df7c3](https://genlayer-explorer.vercel.app/tx/0x373989eb1ded2c0754561192a91e46cdf1d9054454ace761f521cec9366df7c3) | Success |
+| Open claim with buyer image | [0xffd648d8a03d9d3a63678acfce7de1d0f84f944033796febf074dc91cbe544c1](https://genlayer-explorer.vercel.app/tx/0xffd648d8a03d9d3a63678acfce7de1d0f84f944033796febf074dc91cbe544c1) | Success |
+| Buyer image 2 | [0x2a1c685b95d01377759761bd3ffb95f1aca5caf002b9842269adee494b3511c6](https://genlayer-explorer.vercel.app/tx/0x2a1c685b95d01377759761bd3ffb95f1aca5caf002b9842269adee494b3511c6) | Success |
+| Buyer image 3 | [0x95d9f873540bbd80df5b8997d3c6b9995806a6839ef9df6f091d13b107d0953e](https://genlayer-explorer.vercel.app/tx/0x95d9f873540bbd80df5b8997d3c6b9995806a6839ef9df6f091d13b107d0953e) | Success |
+| Buyer image 4 | [0xcffd9adce36477b8844aa79186788a61aa825740293dd7c519b12e94fd7afe4d](https://genlayer-explorer.vercel.app/tx/0xcffd9adce36477b8844aa79186788a61aa825740293dd7c519b12e94fd7afe4d) | Rejected: `this party has submitted enough evidence` |
+| Seller image | [0x27c6eb53c1f754f1e60208fc166a556b3b6870e06c35c0d06aeb79cbfb63b363](https://genlayer-explorer.vercel.app/tx/0x27c6eb53c1f754f1e60208fc166a556b3b6870e06c35c0d06aeb79cbfb63b363) | Success |
+| Release while disputed | [0xbe2a49c02b932e662117e3a1a33c66b051a66bf959f468612b9a6265f75cfe19](https://genlayer-explorer.vercel.app/tx/0xbe2a49c02b932e662117e3a1a33c66b051a66bf959f468612b9a6265f75cfe19) | Rejected: `release requires shipped, undisputed escrow` |
+| Resolve before seller response deadline | [0x3f5a3487b6e7cf083387ce8c40b9d037c7594b0c88f33d559416eba8a6aa87c0](https://genlayer-explorer.vercel.app/tx/0x3f5a3487b6e7cf083387ce8c40b9d037c7594b0c88f33d559416eba8a6aa87c0) | Rejected: `seller response window still open` |
+
+An intervening seller create became `D3`; a different wallet reused the same client reference and became `D4`. The seller-scoped lookup still returned `D2`, the other wallet's lookup returned `D4`, and `get_recent(1)` returned `D4`. Reusing the original seller/reference was rejected by [0x0571a5c1c4afa75b7f1c08eaccbe4d4eeb104bb96fb6208d08dc47783421583d](https://genlayer-explorer.vercel.app/tx/0x0571a5c1c4afa75b7f1c08eaccbe4d4eeb104bb96fb6208d08dc47783421583d) with `client reference already used`.
+
+The real adjudication is intentionally separate: it must be submitted after the one-hour seller-response deadline. `frontend/scripts/e2e-steward-proof.mjs` resumes the checkpoint without duplicating these transactions. The hosted RPC does not implement `gen_dbg_traceTransaction`, and ordinary receipts do not expose image-fetch internals. A successful adjudication will prove the live mixed-evidence path, consensus result, and timestamp inputs; it cannot independently prove that both image downloads reached the vision model when the contract can fall back to text.
+
 All five requested code fixes are implemented. The five-minute run closes the positive silent-buyer release proof gap. It does not establish live coverage of every dispute, image, appeal, or authorization scenario. GitHub publication provides the corrected application source; the live Vercel application still requires a successful deployment of that revision.
