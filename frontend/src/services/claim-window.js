@@ -4,6 +4,14 @@ export function claimWindowSeconds(value) {
   return Number.isSafeInteger(seconds) && seconds >= 300 && seconds <= 1209600 ? seconds : null;
 }
 
+// This immutable legacy deployment predates get_stats.claim_window_seconds.
+// Its deployed release/claim guards use CLAIM_WINDOW_SECONDS = 14 * 24 * 3600.
+const LEGACY_FIXED_WINDOW_ADDRESS = "0x59f76546569a9e8f8e9390222837c329c3210716";
+export function configuredClaimWindow(stats, address) {
+  if (stats?.claim_window_seconds !== undefined) return claimWindowSeconds(stats.claim_window_seconds);
+  return stats && address?.toLowerCase() === LEGACY_FIXED_WINDOW_ADDRESS ? 1209600 : null;
+}
+
 export function claimDeadline(deal, windowSeconds) {
   const seconds = claimWindowSeconds(windowSeconds);
   const shippedAt = Number(deal?.shipped_at);

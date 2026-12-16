@@ -189,7 +189,7 @@ No environment variable is needed for the default contract. To use another deplo
 
 ## Recorded Studionet demo
 
-The frontend reads the selected contract's `get_stats().claim_window_seconds` for release eligibility, the countdown, and displayed claim duration. A five-minute deployment exposes the seller release action strictly after five minutes; the production deployments retain their configured 14-day windows. Run `npm run test:claim-window` in `frontend` for seven frontend regression tests, including the steward's five-minute case, deadline boundaries, disputed deals, and configuration read failures. See the [December 16 correction and verification](information_needed.md#december-16-2026--frontend-claim-window-rejection-corrected).
+The frontend reads the selected contract's `get_stats().claim_window_seconds` for release eligibility, the countdown, and displayed claim duration. A five-minute deployment exposes the seller release action strictly after five minutes; the production deployments retain their configured 14-day windows. Run `npm run test:claim-window` in `frontend` for eight frontend regression tests, including the steward's five-minute case, deadline boundaries, disputed deals, and configuration read failures. See the [December 16 correction and verification](information_needed.md#december-16-2026--frontend-claim-window-rejection-corrected).
 
 If the explorer is unavailable, use the Studionet client in `frontend` to read a deal directly. For example, after installing dependencies, run this from `frontend` to check the photo verdict without connecting a wallet.
 

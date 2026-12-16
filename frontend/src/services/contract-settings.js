@@ -1,6 +1,6 @@
 import { computed, onMounted, ref } from "vue";
-import { read } from "./genlayer";
-import { claimWindowLabel, claimWindowSeconds } from "./claim-window";
+import { CONTRACT_ADDRESS, read } from "./genlayer";
+import { claimWindowLabel, configuredClaimWindow } from "./claim-window";
 
 const seconds = ref(null);
 const error = ref("");
@@ -14,7 +14,7 @@ export function refreshClaimWindow() {
   pending = (async () => {
     try {
       const stats = await read("get_stats");
-      const configured = claimWindowSeconds(stats?.claim_window_seconds);
+      const configured = configuredClaimWindow(stats, CONTRACT_ADDRESS);
       if (configured === null) throw new Error("Missing claim window");
       seconds.value = configured;
     } catch {

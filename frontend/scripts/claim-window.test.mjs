@@ -4,12 +4,12 @@ import { createServer } from 'vite';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from '@vue/server-renderer';
 import { createRouter, createMemoryHistory } from 'vue-router';
-import { claimDeadline, canReleaseEscrow, claimWindowSeconds } from '../src/services/claim-window.js';
+import { claimDeadline, canReleaseEscrow, claimWindowSeconds, configuredClaimWindow } from '../src/services/claim-window.js';
 
 // Render the actual deal page with mocked reads. No chain transactions.
 const server = await createServer({server:{middlewareMode:true}, optimizeDeps:{noDiscovery:true,include:[]}, plugins:[{
  name:'claim-window-regression', enforce:'pre',
- load(id){if(id.replaceAll('\\','/').endsWith('/src/services/genlayer.js'))return "import {reactive} from 'vue';\nexport const scenario={};\nexport const wallet=reactive({address:'0xseller'});\nexport const readableError=e=>e.message;\nexport async function read(method){\n if(method==='get_stats'){if(scenario.fail)throw Error('RPC unavailable');return {claim_window_seconds:scenario.seconds};}\n if(method==='get_deal')return {id:'D1',title:'Claim window regression',status:scenario.status,seller:'0xseller',buyer:'0xbuyer',shipped_at:Math.floor(Date.now()/1000)-scenario.age,claimed_at:scenario.status==='claimed'?1:0,price:'1000000000000000',appeal_deadline:0};\n if(method==='get_evidence')return [];\n if(method==='get_credit')return '0';\n throw Error('Unexpected read '+method);\n}\nexport async function write(){throw Error('Tests must never submit transactions');}";},
+ load(id){if(id.replaceAll('\\','/').endsWith('/src/services/genlayer.js'))return "import {reactive} from 'vue';\nexport const CONTRACT_ADDRESS='0xtest'; export const scenario={};\nexport const wallet=reactive({address:'0xseller'});\nexport const readableError=e=>e.message;\nexport async function read(method){\n if(method==='get_stats'){if(scenario.fail)throw Error('RPC unavailable');return {claim_window_seconds:scenario.seconds};}\n if(method==='get_deal')return {id:'D1',title:'Claim window regression',status:scenario.status,seller:'0xseller',buyer:'0xbuyer',shipped_at:Math.floor(Date.now()/1000)-scenario.age,claimed_at:scenario.status==='claimed'?1:0,price:'1000000000000000',appeal_deadline:0};\n if(method==='get_evidence')return [];\n if(method==='get_credit')return '0';\n throw Error('Unexpected read '+method);\n}\nexport async function write(){throw Error('Tests must never submit transactions');}";},
  transform(source,id){
   // SSR does not invoke mounted hooks. Await the real page loader in setup.
   if(id.replaceAll('\\','/').endsWith('/src/views/app/DealDetailView.vue'))return source.replace('</script>','await load();\n</script>');
@@ -53,5 +53,13 @@ test('valid configuration and shipment are required',()=>{
  for(const value of [null,undefined,'',0,299,1209601,'invalid'])assert.equal(claimWindowSeconds(value),null);
  assert.equal(claimWindowSeconds('300'),300);assert.equal(claimDeadline({shipped_at:0},300),null);
  assert.equal(canReleaseEscrow({status:'shipped',shipped_at:1000,claimed_at:1100},300,1400),false);
+});
+test('only the verified immutable legacy deployment uses its fixed window',()=>{
+ const legacy='0x59F76546569a9E8F8e9390222837c329c3210716';
+ assert.equal(configuredClaimWindow({},legacy),1209600);
+ assert.equal(configuredClaimWindow({claim_window_seconds:300},legacy),300);
+ assert.equal(configuredClaimWindow({claim_window_seconds:null},legacy),null);
+ assert.equal(configuredClaimWindow({},'0xother'),null);
+ assert.equal(configuredClaimWindow(null,legacy),null);
 });
 
