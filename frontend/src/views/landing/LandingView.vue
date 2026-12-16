@@ -63,7 +63,7 @@ const scenarios = [
 const beats = [
   { k: "Write", v: "A seller records the promise, the flaws, and the shipping deadline. No money yet." },
   { k: "Lock", v: "The buyer sends the price into the contract. The seller ships knowing it is really there." },
-  { k: "Confirm", v: "The buyer confirms, and the money releases on its own. Silence releases it after 14 days." },
+  { k: "Confirm", v: "The buyer confirms, and the money releases on its own. After the configured claim window, anyone can submit a release transaction if no claim was opened." },
   { k: "Claim", v: "If the goods are wrong, the buyer freezes the money and both sides file public evidence." },
   { k: "Verdict", v: "An assessor reads the file, sets the split, and the contract pays it out." },
 ];

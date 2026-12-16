@@ -1,4 +1,6 @@
 <script setup>
+import { useClaimWindow } from "../../services/contract-settings";
+const { claimWindowLabel } = useClaimWindow();
 import { computed, onMounted, onUnmounted, ref } from "vue";
 
 // One deal, written once. Each beat is a field of the docket filling in, in the
@@ -23,7 +25,7 @@ const BEATS = [
     key: "window",
     at: 2150,
     field: "window",
-    value: "14 days after shipping",
+    get value() { return claimWindowLabel.value + " after shipping"; },
     trace: "Written in the contract.",
   },
 ];

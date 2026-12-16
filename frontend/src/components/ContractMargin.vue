@@ -1,4 +1,6 @@
 <script setup>
+import { useClaimWindow } from "../services/contract-settings";
+const { claimWindowLabel } = useClaimWindow();
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { ArrowRight } from "lucide-vue-next";
@@ -27,7 +29,7 @@ const onDocket = computed(() => Boolean(props.currentId));
         <span class="small">{{ statusOf(latest).label }} · {{ fmtGen(latest.price) }}</span>
       </RouterLink>
       <p v-else-if="unavailable" class="small">
-        Studionet did not answer. Every number below is fixed in code and still true offline.
+        Studionet did not answer. The claim window below is read from this contract when available.
       </p>
       <p v-else class="small">No dockets recorded yet. The first one is yours to write.</p>
     </template>
@@ -40,7 +42,7 @@ const onDocket = computed(() => Boolean(props.currentId));
       <div class="ledger-row">
         <span class="label">Claim window</span>
         <span class="leader"></span>
-        <span class="value">14 days</span>
+        <span class="value">{{ claimWindowLabel }}</span>
       </div>
       <div class="ledger-row">
         <span class="label">Seller reply</span>

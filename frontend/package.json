@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:claim-window": "node --test scripts/claim-window.test.mjs"
   },
   "dependencies": {
     "genlayer-js": "^2.2.0",

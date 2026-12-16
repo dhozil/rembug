@@ -1,4 +1,6 @@
 <script setup>
+import { useClaimWindow } from "../services/contract-settings";
+const { claimWindowLabel } = useClaimWindow();
 import { CONTRACT_ADDRESS, EXPLORER, photoBook } from "../services/genlayer";
 </script>
 
@@ -48,7 +50,7 @@ import { CONTRACT_ADDRESS, EXPLORER, photoBook } from "../services/genlayer";
           <div class="ledger-row">
             <span class="label">Claim window</span>
             <span class="leader"></span>
-            <span class="value">14 days</span>
+            <span class="value">{{ claimWindowLabel }}</span>
           </div>
           <div class="ledger-row">
             <span class="label">Seller reply</span>

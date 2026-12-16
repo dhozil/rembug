@@ -16,6 +16,10 @@ import VerdictStamp from "../../components/VerdictStamp.vue";
 import { preparePhoto, photoPreview, photoBytes } from "../../services/photo";
 import EvidenceList from "../../components/EvidenceList.vue";
 
+import { useClaimWindow } from "../../services/contract-settings";
+import { claimDeadline as getClaimDeadline, canReleaseEscrow } from "../../services/claim-window";
+
+const { claimWindowSeconds, claimWindowLabel, claimSettingsError, claimSettingsLoading, refreshClaimWindow } = useClaimWindow();
 const route = useRoute();
 const deal = ref(null);
 const evidence = ref([]);
@@ -81,9 +85,9 @@ const stakes = computed(() => {
   return "You have no stake in this docket. You can read and verify every line, but not act on it.";
 });
 
-const claimDeadline = computed(() => (Number(deal.value?.shipped_at) || 0) + 14 * 86400);
+const claimDeadline = computed(() => getClaimDeadline(deal.value, claimWindowSeconds.value));
 const claimWindowClosed = computed(
-  () => now.value > claimDeadline.value && deal.value?.status === "shipped"
+  () => canReleaseEscrow(deal.value, claimWindowSeconds.value, now.value)
 );
 const responseReady = computed(() => now.value >= (Number(deal.value?.claimed_at) || 0) + 3600);
 const appealOpen = computed(
@@ -115,24 +119,25 @@ const nextStep = computed(() => {
           }
         : {
             label: `Lock ${fmtGen(d.price)} to start`,
-            detail: "Locking puts your money in the contract, not in the seller's hands. They only get paid after you confirm receipt, or after 14 days with no claim.",
+            detail: "Locking puts your money in the contract, not in the seller's hands. They only get paid after you confirm receipt, or after the configured claim window ends with no claim.",
           };
     case "funded":
       return role.value === "seller"
         ? { label: "Ship, then mark it shipped", mine: true, detail: `Aim to ship by ${fmtDate(d.ship_by)}. The contract already holds ${fmtGen(d.price)}.` }
         : { label: "Waiting for the seller to ship", detail: `The seller is expected to ship by ${fmtDate(d.ship_by)}. If they miss it, the claim window protects you.` };
     case "shipped":
+      if (claimDeadline.value === null) return { label: "Checking the claim window", detail: "Release eligibility requires the configured claim window from this contract." };
       if (role.value === "buyer") {
         return claimWindowClosed.value
           ? { label: "The claim window has closed", detail: "The seller can now release the payout. You may still confirm receipt." }
-          : { label: "Check the goods, then confirm", mine: true, detail: "Confirming releases the money to the seller. You have " + countdown(claimDeadline.value) + " left to open a dispute instead." };
+          : { label: "Check the goods, then confirm", mine: true, detail: "Confirming releases the money to the seller. You have " + countdown(claimDeadline.value, now.value) + " left to open a dispute instead." };
       }
       if (role.value === "seller") {
         return claimWindowClosed.value
-          ? { label: "Ready to release the seller payout", mine: true, detail: "The buyer did not open a claim during the 14-day window. You can now complete the guarded release." }
-          : { label: "Waiting for the buyer to confirm", detail: "The buyer has " + countdown(claimDeadline.value) + " to confirm or dispute. If they stay silent, you can release the payout when the window closes." };
+          ? { label: "Ready to release the seller payout", mine: true, detail: "The buyer did not open a claim during the configured window. You can now complete the guarded release." }
+          : { label: "Waiting for the buyer to confirm", detail: "The buyer has " + countdown(claimDeadline.value, now.value) + " to confirm or dispute. If they stay silent, you can release the payout when the window closes." };
       }
-      return { label: "Waiting for the buyer to confirm", detail: "The buyer has " + countdown(claimDeadline.value) + " to confirm or dispute. The seller can release after the claim window." };
+      return { label: "Waiting for the buyer to confirm", detail: "The buyer has " + countdown(claimDeadline.value, now.value) + " to confirm or dispute. The seller can release after the claim window." };
     case "completed":
       return { label: "Deal closed", detail: role.value === "seller" ? "The money is in your contract balance. Withdraw it from the wallet menu, or on this page." : "The funds released to the seller. Nothing further is owed by either side." };
     case "claimed":
@@ -157,7 +162,7 @@ async function load() {
   failed.value = "";
   try {
     const id = route.params.id;
-    const [d, e] = await Promise.all([read("get_deal", [id]), read("get_evidence", [id])]);
+    const [d, e] = await Promise.all([read("get_deal", [id]), read("get_evidence", [id]), refreshClaimWindow()]);
     deal.value = d;
     evidence.value = (Array.isArray(e) ? e : []).map(item =>
       item.image ? { ...item, image: photoBytes(item.image) } : item
@@ -292,6 +297,10 @@ watch(
       </header>
 
       <StatusTrack :status="deal.status" />
+      <p v-if="claimSettingsError" role="alert" class="note">
+        {{ claimSettingsError }}
+        <button class="btn btn-small btn-quiet" :disabled="claimSettingsLoading" @click="refreshClaimWindow">Retry claim window</button>
+      </p>
 
       <!-- The one thing every visitor asks first. -->
       <section class="next-step" :class="{ 'is-mine': nextStep?.mine }" aria-labelledby="next-title">
@@ -337,7 +346,7 @@ watch(
             <button class="btn btn-primary" :disabled="busy === 'release'" @click="releaseAfterClaimWindow">
               {{ busy === "release" ? "Releasing…" : "Release seller payout" }}
             </button>
-            <span class="small">The contract checks that the deal is still shipped, undisputed, and past the full 14-day claim window.</span>
+            <span class="small">The contract checks that the deal is still shipped, undisputed, and past its {{ claimWindowLabel }} claim window.</span>
           </template>
 
           <!-- claimed: anyone may trigger the verdict -->
@@ -558,14 +567,14 @@ watch(
       <!-- A dispute is the one action that stops someone else's money. It gets
            its own sheet, its own stake line, and a confirm that echoes the claim. -->
       <section
-        v-if="deal.status === 'shipped' && role === 'buyer' && !claimWindowClosed"
+        v-if="deal.status === 'shipped' && role === 'buyer' && claimDeadline !== null && !claimWindowClosed"
         class="section dispute-block"
       >
         <h2 class="section-title">Something wrong with the goods?</h2>
         <p class="section-lede">
           Opening a dispute freezes the {{ fmtGen(deal.price) }} in the contract. No one can withdraw
           it until a verdict is filed or the parties settle. You have
-          {{ countdown(claimDeadline) }} of the 14-day window left.
+          {{ countdown(claimDeadline, now) }} of the {{ claimWindowLabel }} window left.
         </p>
 
         <template v-if="claimStage === 'write'">

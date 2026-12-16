@@ -8,6 +8,18 @@ Original request:
 
 > Please add and connect a guarded release of shipped, undisputed escrow after the claim window so a silent buyer cannot lock the funds, and either correct buyer-created deals to identify the actual seller or remove that unsupported flow. Recover the newly created deal's own ID instead of using global get_recent(1), and make the shipping deadline match the funding-relative promise while passing the deadline, shipment time and assessment time into adjudication. Also prevent one party's images from consuming the entire assessment budget and excluding the other's eligible evidence; link the corrected contract and application source covering these cases.
 
+## December 16, 2026 — frontend claim-window rejection corrected
+
+The steward found a real frontend defect: the seller release button used a fixed 14-day deadline even when the selected contract's claim window was 300 seconds. Earlier chain proofs established contract execution, but did not prove the frontend exposed that action at the same deadline.
+
+The deal page now reads `get_stats().claim_window_seconds` from the selected contract and computes `shipped_at + claim_window_seconds`. Release is shown only to the seller of a shipped, undisputed deal when the mounted page's clock is strictly past that deadline. Equality remains in the buyer's claim window, matching the contract. Missing configuration or an RPC error displays an explicit retry action; no 14-day fallback is used. The sidebar, rules, hero and deal copy use the same configured duration. Contract addresses and deployed code were not changed.
+
+Run `npm run test:claim-window` in `frontend`. Seven regression tests render the actual deal template with mocked contract reads and cover release after 300 seconds but before day 14; before/equal deadline; 14-day configuration; disputed/completed states; buyer/observer roles; missing/failed configuration and recovery; and invalid configuration or missing shipment. These are frontend tests, not additional on-chain proofs.
+
+An additional mounted-browser check used mocked RPC responses with writes disabled. At shipment age 295 seconds the five-minute seller button was absent; after the real page timer crossed expiry it appeared without refresh. A 14-day configuration remained locked at 301 seconds, a claimed deal had no release action, and missing configuration displayed “Unavailable” and “Retry claim window”. All seven regression tests and the production build passed.
+
+Source: [claim-window calculation](frontend/src/services/claim-window.js), [contract configuration](frontend/src/services/contract-settings.js), [deal page](frontend/src/views/app/DealDetailView.vue), [regression suite](frontend/scripts/claim-window.test.mjs).
+
 ## Which contract to inspect
 
 All four deployments are on GenLayer Studionet (chain ID `61999`). Deal numbers are local to each contract. Choose the address before looking up a deal.

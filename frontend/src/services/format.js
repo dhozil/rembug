@@ -50,10 +50,10 @@ export function fmtDate(unix) {
   });
 }
 
-export function countdown(unix) {
+export function countdown(unix, now = Date.now() / 1000) {
   const seconds = Number(unix || 0);
   if (!seconds) return "—";
-  const diff = seconds * 1000 - Date.now();
+  const diff = (seconds - now) * 1000;
   if (diff <= 0) return "passed";
   const hours = Math.floor(diff / 3600000);
   if (hours >= 24) return `${Math.floor(hours / 24)} ${Math.floor(hours / 24) === 1 ? "day" : "days"}`;
