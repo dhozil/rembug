@@ -33,6 +33,8 @@ All four deployments are on GenLayer Studionet (chain ID `61999`). Deal numbers 
 
 The [app address selection](frontend/src/services/genlayer.js) is unchanged. Neither five-minute deployment was added to the app.
 
+**Confirmed policy — December 16, 2026:** Keep both public app deal books at 14 days from shipment. Keep the existing 300-second deployments isolated for expiry and regression testing. The steward's rejection concerns the frontend using a different deadline from the selected contract; it is not a request to replace the public app's 14-day window with five minutes. The release action must follow the selected deployment's actual duration. No redeployment or new transactions are needed for this policy.
+
 ## Implemented fixes
 
 1. **Guarded release for shipped, undisputed escrow.** `release_after_claim_window(deal_id)` is permissionless, but only accepts a deal still in `shipped` state with a recorded shipment and a claim window that has elapsed. It uses the same seller payout, fee accounting, reputation, and settlement path as buyer confirmation. A claim changes status and makes this release unavailable. The deal page shows the seller a release action only after the window closes; the contract repeats every guard on-chain. The current source accepts a constructor claim window from 300 to 1,209,600 seconds. The main application remains on its 14-day deployment; a separate 300-second deployment exercises the real expiry path without advancing time. Release requires a transaction and records withdrawable credits.

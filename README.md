@@ -29,6 +29,8 @@ Rembug gives informal trades — from social shops to community markets — a sh
 | **Photo contract** | [0x1cdE453e240f2b2855935968B55D8D7ad785FdC7](https://explorer-studio.genlayer.com/address/0x1cdE453e240f2b2855935968B55D8D7ad785FdC7) · [View photos on D1](https://rembug-trade.vercel.app/?book=photos#/deals/D1) |
 | **Hosting** | Static frontend · Vercel-ready |
 
+**Claim-window policy:** The default and photo deal books use 14 days from the recorded shipment. The separate 300-second deployments are exclusively for testing; they are not selectable in the public app. The frontend follows the selected contract's duration, including the verified fixed duration of the legacy deployment. The steward's five-minute example tests frontend/contract consistency; it does not require shortening the public app's claim window. A release transaction is required after expiry while the deal remains shipped and undisputed.
+
 ## How it works
 
 ~~~mermaid
